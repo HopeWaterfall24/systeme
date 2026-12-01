@@ -1,0 +1,16 @@
+flag = 99
+flagvalues = [1,2,4,8,16,32,64,128, 256, 512, 1024, 2048]
+binres = ["template having multiple segments in sequencing", "each segment properly aligned according to the aligner", "segment unmapped", "next segment in the template unmapped", "SEQ being reverse complemented", "SEQ of the next segment in the template being reverse complemented", "the first segment in the template", "the last segment in the template", "secondary alignment", "not passing filters, such as platform/vendor quality controls", "PCR or optical duplicate", "supplementary alignment"]
+def flagint():
+    flagres = flag
+    i = 11
+    result = []
+    j = 0
+    while flagres != 0:
+        if flagres >= flagvalues[i]:
+            flagres = flagres - flagvalues[i]
+            result.append(binres[i])
+        i = i - 1
+        j = j + 1
+    print(result)
+flagint()
