@@ -1,0 +1,15 @@
+def flagcount():
+    f = open("mapping.sam")
+    line = " "
+    result = {}
+    i = 0
+    count = {}
+    while line != "":
+        line = f.readline
+        flds = line.strip().split('	')
+        while flds[1] != result{i} AND i < len(result):
+            i = i + 1
+        result.update({flds[0]:})
+
+# https://www.cs.princeton.edu/~bwk/hum307/awktopython.html
+# section another dictionary example
