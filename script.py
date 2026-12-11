@@ -13,20 +13,30 @@ import matplotlib.pyplot as plt
 ## fonction1 : Vérifier que le fichier existe et l'ouvrir
 
 def openFile(filename)
- if os.path.exists(fileName):
+
+    if os.path.exists(fileName):
         print("Le fichier existe.")
 
-        with open(fileName, "r") as file:
-            print("Le fichier est ouvert.")
+        file = open(fileName, "r") as file:
+        print("Le fichier est ouvert.")
 
-            for line in file:
-                if line.startswith("@"):
-                    print("En-tête :", line)
-                else:
-                    print("Alignement :", line)
-
+        return file
+        
     else:
         print("Erreur : le fichier est introuvable.")
+        return None 
+
+def lectureDuFichier(file):
+
+    # Initialiser une liste pour stocker les alignements
+    alignements = []
+
+    for line in file:
+        if line.startswith("@"):
+            continue
+        else:
+            alignements.append(line)
+    return alignements
 
 ## 3/ Store,
 
@@ -165,8 +175,19 @@ def Summary(fileName):
 
 def main(argv):
 
-    # Recuperer le nom du fichier SAM
-    fileName = argv[0]
+    # Récupérer le nom du fichier
+    filename = argv[0]
+
+    # Ouvrir le fichier
+    file = openFile(fileName)
+
+    if file is not None:
+
+        # Lire le fichier et récupérer les alignements
+        alignements = lectureDuFichier(file)
+        file.close()
+
+        print("Le nombre d'alignements est de :", len(alignements))
 
 
         
