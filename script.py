@@ -40,6 +40,18 @@ def lectureDuFichier(file):
 
 ## 3/ Store,
 
+def extraireColonnes(alignements):
+     
+    informations = []
+    for line in alignements:
+
+        colonnes = line.strip().split("\t")
+        # Stocker les colonnes dans la liste
+        informations.append(colonnes)
+
+    return informations
+
+
 ## 4/ Analyse 
 
 #### Convert the flag into binary ####
