@@ -44,15 +44,16 @@ def extraireColonnes(alignements):
      
     informations = []
     for line in alignements:
-
         colonnes = line.strip().split("\t")
-        # Stocker les colonnes dans la liste
         informations.append(colonnes)
-
     return informations
 
 
 ## 4/ Analyse 
+
+
+###
+def compterChromosomes(informations):
 
 #### Convert the flag into binary ####
 def flagBinary(flag) :
@@ -200,7 +201,10 @@ def main(argv):
         file.close()
 
         print("Le nombre d'alignements est de :", len(alignements))
+         # Extraire les colonnes
+        informations = extraireColonnes(alignements)
 
+        print("Nombre de lignes analysées :", len(informations))
 
         
 
