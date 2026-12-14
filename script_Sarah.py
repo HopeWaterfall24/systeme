@@ -81,3 +81,31 @@ def cigarint(cigar):
         else:
             res += f" {cigarcode[i]}; "
     return res.rstrip('; ')
+
+# Counts the number of reads mapped to each chromosome.
+def chromcount(goodquality):
+    countchrom = {}
+    for line in goodquality:
+        flds = line.strip().split('	')
+            if flds[2].startswith('*'):
+              if flds[2] not in count:
+                countchrom['Unmapped'] = 1
+              else:
+                countchrom['Unmapped'] = countchrom['Unmapped'] + 1
+            else:
+              if flds[2] not in count:
+                countchrom[flds[1]] = 1
+              else:
+                countchrom[flds[1]] = countchrom[flds[1]] + 1
+    print(countchrom)
+
+# Counts the number of reads associated with each flag present in the file.
+def flagcount(file):
+    count = {}
+    for line in goodquality:
+        flds = line.strip().split('	')
+            if flds[1] not in count:
+                count[flds[1]] = 1
+            else:
+                count[flds[1]] = count[flds[1]] + 1
+    print(count)
