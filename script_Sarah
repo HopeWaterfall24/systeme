@@ -1,0 +1,48 @@
+# Sets working directory.
+import os
+def cwd (path):
+    os.chdir(path)
+
+# Removes bad quality reads based on a minimum MAPQ threshhold, along with the header. Also prints a note about the percentage of reads that can be exploited.
+def mapqcheck(file, threshold):
+  f = open(file)
+  goodquality = []
+  totalcount = 0
+  for line in f:
+    if not line.startswith('@'):
+      flds = line.strip().split('	')
+      if int(flds[4]) >= threshold:
+        goodquality.append(line)
+      totalcount = totalcount + 1
+  print(f"{len(goodquality)}reads out of {totalcount} have a MAPQ under {threshold} and can be exploited.")
+  f.close()
+  return goodquality
+
+# Extracts a given field from a list based on a SAM file (created via mapqcheck). Returns a list with this field for each non-header line of the file.
+def fieldextract (list, fieldnum):
+  res = []
+  for line in list:
+    flds = line.strip().split('	')
+      res.append(flds[fieldnum])
+  return res
+  
+# Interprets a flag to distinguish which characteristics it's associated with.
+def flagint(flag):
+  flagvalues = [1,2,4,8,16,32,64,128, 256, 512, 1024, 2048]
+  binres = ["template having multiple segments in sequencing", "each segment properly aligned according to the aligner", "segment unmapped", "next segment in the template unmapped", "SEQ being reverse complemented", "SEQ of the next segment in the template being reverse complemented", "the first segment in the template", "the last segment in the template", "secondary alignment", "not passing filters, such as platform/vendor quality controls", "PCR or optical duplicate", "supplementary alignment"]
+  flagres = flag
+  i = len(flagvalues)-1
+  result = {}
+  while flagres != 0:
+    if flagres >= flagvalues[i]:
+      flagres = flagres - flagvalues[i]
+      result.update({i+1: binres[i]})
+      i = i - 1
+  return result
+
+  # Removes unmapped segments from list.
+  
+
+
+
+    
