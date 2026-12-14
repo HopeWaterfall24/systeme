@@ -5,18 +5,19 @@ def cwd (path):
 
 # Removes bad quality reads based on a minimum MAPQ threshhold, along with the header. Also prints a note about the percentage of reads that can be exploited
 def mapqclean(file, threshold):
-  f = open(file)
-  goodquality = []
-  totalcount = 0
-  for line in f:
-    if not line.startswith('@'):
-      flds = line.strip().split('	')
-      if int(flds[4]) >= threshold and int(flds[4]) != 255:
-        goodquality.append(line)
-      totalcount = totalcount + 1
-  print(f"{len(goodquality)} reads out of {totalcount} can be exploited.")
-  f.close()
-  return goodquality
+    if file.endswith('.sam'):
+        f = open(file)
+        goodquality = []
+        totalcount = 0
+        for line in f:
+            if not line.startswith('@'):
+                flds = line.strip().split('	')
+                if int(flds[4]) >= threshold and int(flds[4]) != 255:
+                    goodquality.append(line)
+                totalcount = totalcount + 1
+    print(f"{len(goodquality)} reads out of {totalcount} can be exploited.")
+    f.close()
+    return goodquality
 
 # Prints information on the repartition of MAPQ values based on ranges set by the user, while also counting separately instances where the mapping quality is unavailable (MAPQ = 255).
 def mapqcheck(goodquality, split1, split2,):
