@@ -1,15 +1,13 @@
-def flagcount():
-    f = open("mapping.sam")
-    line = " "
-    result = {}
-    i = 0
+def flagcount(file):
+    f = open(file)
     count = {}
-    while line != "":
-        line = f.readline
-        flds = line.strip().split('	')
-        while flds[1] != result{i} AND i < len(result):
-            i = i + 1
-        result.update({flds[0]:})
-
-# https://www.cs.princeton.edu/~bwk/hum307/awktopython.html
-# section another dictionary example
+    for i in f:
+        line = f.readline()
+        if not line.startswith('@'):
+            flds = line.strip().split('	')
+            if flds[1] not in count:
+                count[flds[1]] = 1
+            else:
+                count[flds[1]] = count[flds[1]] + 1
+    f.close()
+    return count
