@@ -1,2 +1,0 @@
-Total des reads non mappés : 1315
-Total des reads partiellement mappés : 107
