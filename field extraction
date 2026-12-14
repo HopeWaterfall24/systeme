@@ -1,0 +1,9 @@
+def field_extract (file):
+  f = open(file)
+  for i in f:
+    line = f.readline()
+    if not line.startswith('@'):
+      flds = line.strip().split('	')
+  f.close()
+  
+            
