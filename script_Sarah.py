@@ -87,15 +87,15 @@ def chromcount(goodquality):
     countchrom = {}
     for line in goodquality:
         flds = line.strip().split('	')
-            if flds[2].startswith('*'):
-              if flds[2] not in count:
+        if flds[2].startswith('*'):
+            if flds[2] not in count:
                 countchrom['Unmapped'] = 1
-              else:
-                countchrom['Unmapped'] = countchrom['Unmapped'] + 1
             else:
-              if flds[2] not in count:
+                countchrom['Unmapped'] = countchrom['Unmapped'] + 1
+        else:
+            if flds[2] not in count:
                 countchrom[flds[1]] = 1
-              else:
+            else:
                 countchrom[flds[1]] = countchrom[flds[1]] + 1
     print(countchrom)
 
@@ -104,8 +104,8 @@ def flagcount(file):
     count = {}
     for line in goodquality:
         flds = line.strip().split('	')
-            if flds[1] not in count:
-                count[flds[1]] = 1
-            else:
-                count[flds[1]] = count[flds[1]] + 1
+        if flds[1] not in count:
+            count[flds[1]] = 1
+        else:
+            count[flds[1]] = count[flds[1]] + 1
     print(count)
