@@ -3,8 +3,8 @@ import os
 def cwd (path):
     os.chdir(path)
 
-# Removes bad quality reads based on a minimum MAPQ threshhold, along with the header. Also prints a note about the percentage of reads that can be exploited.
-def mapqcheck(file, threshold):
+# Removes bad quality reads based on a minimum MAPQ threshhold, along with the header. Also prints a note about the percentage of reads that can be exploited
+def mapqclean(file, threshold):
   f = open(file)
   goodquality = []
   totalcount = 0
@@ -17,6 +17,27 @@ def mapqcheck(file, threshold):
   print(f"{len(goodquality)} reads out of {totalcount} can be exploited.")
   f.close()
   return goodquality
+
+# Prints information on the repartition of MAPQ values based on ranges set by the user, while also counting separately instances where the mapping quality is unavailable (MAPQ = 255).
+def mapqcheck(goodquality, split1, split2,):
+    first = 0
+    second = 0
+    third = 0
+    null = 0
+    for i in goodquality:
+        flds = i.strip().split('	')
+        if int(flds[4]) <= split1:
+            first = first + 1
+        elif int(flds[4]) <= split2:
+            second = second + 1
+        elif int(flds[4]) < 254:
+            third = third + 1
+        else:
+            null = null + 1
+    print(f"There are {first} reads with a MAPQ between 0 and {split1}.")
+    print(f"There are {second} reads with a MAPQ between {split1 + 1} and {split2}.")
+    print(f"There are {third} reads with a MAPQ between {split2 + 1} and 254.")
+    print(f"There are {null} reads with a mapping quality that is unavailable.")
 
 # Extracts a given field from a list based on a SAM file (created via mapqcheck). Returns a list with this field for each non-header line of the file.
 def fieldextract (list, fieldnum):
