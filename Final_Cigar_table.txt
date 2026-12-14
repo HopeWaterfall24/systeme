@@ -1,0 +1,10 @@
+Pourcentages moyens des operations CIGAR :
+Alignement (M) : 99.99656%
+Insertion (I) : 5.1e-05%
+Deletion (D) : 0.000172%
+Soft clipping (S) : 0.003216%
+Hard clipping (H) : 0.0%
+Region sautee (N) : 0.0%
+Padding (P) : 0.0%
+Mismatch de sequence (X) : 0.0%
+Match de sequence (=) : 0.0%
