@@ -80,7 +80,7 @@ def flagint(flag):
 # Interprets CIGAR.
 def cigarint(cigar):
     if cigar == '*':
-        return "No CIGAR string."
+        print("No CIGAR string.")
     res = ''
     cigarcode = {'M': 'Alignment match (may be a match or a mismatch)',
     'I': 'Insertion relative to the reference',
@@ -107,7 +107,7 @@ def chromcount(goodquality):
     for line in goodquality:
         flds = line.split('	')
         if flds[2].startswith('*'):
-            if flds[2] not in countchrom:
+            if 'Unmapped' not in countchrom:
                 countchrom['Unmapped'] = 1
             else:
                 countchrom['Unmapped'] = countchrom['Unmapped'] + 1
@@ -117,6 +117,7 @@ def chromcount(goodquality):
             else:
                 countchrom[flds[2]] = countchrom[flds[2]] + 1
     print(countchrom)
+    return countchrom
 
 # Counts the number of reads associated with each flag present in the file.
 def flagcount(goodquality):
@@ -128,6 +129,7 @@ def flagcount(goodquality):
         else:
             count[flds[1]] = count[flds[1]] + 1
     print(count)
+    return count
     
 # Counts the number of reads associated with each CIGAR string present in the file.
 def cigarcount(goodquality):
@@ -139,10 +141,10 @@ def cigarcount(goodquality):
         else:
             count[flds[5]] = count[flds[5]] + 1
     print(count)
+    return count
 
 # Plots a graph of flag count.
 import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 def graphflag(goodquality):
     flags = []
@@ -155,6 +157,35 @@ def graphflag(goodquality):
     plt.title("Repartition of flags")
     plt.xlabel("Flags")
     plt.ylabel("Number of reads")
+    plt.show()
+
+# Plots a graph of chromosome count.
+def graphchrom(goodquality):
+    chrom = []
+    count = []
+    for i in chromcount(goodquality):
+        chrom.append(i)
+        count.append(chromcount(goodquality)[i])
+    plt.figure(figsize=(8, 6))
+    plt.bar(chrom, count)
+    plt.title("Repartition of reads on chromosomes")
+    plt.xlabel("Chromosome")
+    plt.ylabel("Number of reads")
+    plt.show()
+
+# Plots a graph of CIGAR count.
+def graphcigar(goodquality):
+    cigar = []
+    count = []
+    for i in cigarcount(goodquality):
+        cigar.append(i)
+        count.append(cigarcount(goodquality)[i])
+    plt.figure(figsize=(8, 6))
+    plt.bar(cigar, count)
+    plt.title("Repartition of reads per CIGAR")
+    plt.xlabel("CIGAR")
+    plt.ylabel("Number of reads")
+    plt.show()
 
 # Creates a custom input function to be used in the pipeline so that the user can exit at any time and doesn't have to risk getting stuck.
 import builtins
@@ -177,12 +208,12 @@ def pipeline():
             print("Error, please enter the name of a file that ends in '.sam'. ")
     while True:
         threshold = custom_input('What do you want your minimum threshold of MAPQ to be to consider a reading exploitable? If you want to ignore this, respond -1. ')
-        if threshold.lstrip("-").isdigit() and threshold == '-1':
+        if int(threshold) >= -1 and int(threshold) <=255:
             break
         else:
-            print("Error, please enter an integer: ")
+            print("Error, please enter an integer between -1 and 255: ")
     while True:
-        testrange = custom_input('What range do you want your reads to be classified by? Please enter two numbers between 0 and 253 separated by a space, with the first number being smaller than the seond one. ')
+        testrange = custom_input('What range do you want your reads to be classified by? Please enter two numbers between 0 and 253 separated by a space, with the first number being smaller than the second one. ')
         parts = testrange.split(' ')
         if len(parts) == 2 and testrange.split(' ')[0].isdigit() and testrange.split(' ')[1].isdigit() and int(testrange.split(' ')[0]) < int(testrange.split(' ')[1]) and int(testrange.split(' ')[1]) > 0 and int(testrange.split(' ')[1]) < 254:
             break
@@ -223,14 +254,34 @@ def pipeline():
                     break
                 else:
                     cigarint(cigarnum)
+            break
         else:
             print("Error, please enter either 'Yes' or 'No'. ")
     while True:
-        plot = custom_input("Do you wish to see a plot of the repartition of your flags per number of reads? Type either 'Yes' or 'No'. ")
+        plot = custom_input("Do you wish to see a plot of the repartition of your reads per flag? Type either 'Yes' or 'No'. ")
         if plot == 'No':
             break
         elif plot == 'Yes':
             graphflag(goodreads)
+            break
+        else:
+            print("Error, please enter either 'Yes' or 'No'. ")
+    while True:
+        plot2 = custom_input("Do you wish to see a plot of the repartition of your reads per chromosome? Type either 'Yes' or 'No'. ")
+        if plot2 == 'No':
+            break
+        elif plot2 == 'Yes':
+            graphchrom(goodreads)
+            break
+        else:
+            print("Error, please enter either 'Yes' or 'No'. ")
+    while True:
+        plot3 = custom_input("Do you wish to see a plot of the repartition of your reads per CIGAR? Type either 'Yes' or 'No'. ")
+        if plot3 == 'No':
+            break
+        elif plot3 == 'Yes':
+            graphcigar(goodreads)
+            break
         else:
             print("Error, please enter either 'Yes' or 'No'. ")
 
