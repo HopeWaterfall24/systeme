@@ -80,7 +80,7 @@ def flagint(flag):
 # Interprets CIGAR.
 def cigarint(cigar):
     if cigar == '*':
-            return "No CIGAR string."
+        return "No CIGAR string."
     res = ''
     cigarcode = {'M': 'Alignment match (may be a match or a mismatch)',
     'I': 'Insertion relative to the reference',
@@ -94,9 +94,11 @@ def cigarint(cigar):
     for i in cigar:
         if i.isdigit():
             res += i
-        else:
+        elif i in cigarcode:
             res += f" {cigarcode[i]}; "
-    return res.rstrip('; ')
+        else:
+            print('Error, please enter a valid CIGAR:')
+    print(f"{res.rstrip('; ')}")
 
 # Counts the number of reads mapped to each chromosome.
 def chromcount(goodquality):
@@ -125,6 +127,17 @@ def flagcount(goodquality):
         else:
             count[flds[1]] = count[flds[1]] + 1
     print(count)
+    
+# Counts the number of reads associated with each CIGAR string present in the file.
+def cigarcount(goodquality):
+    count = {}
+    for line in goodquality:
+        flds = line.split('	')
+        if flds[5] not in count:
+            count[flds[5]] = 1
+        else:
+            count[flds[5]] = count[flds[5]] + 1
+    print(count)
 
 # Creates a pipeline for a user of the script.
 def pipeline():
@@ -143,7 +156,8 @@ def pipeline():
             print("Error, please enter an integer:")
     while True:
         testrange = input('What range do you want your reads to be classified by? Please enter two numbers between 0 and 253 separated by a space, with the first number being smaller than the seond one.')
-        if testrange.split(' ')[0].isdigit() and testrange.split(' ')[1].isdigit() and int(testrange.split(' ')[0]) < int(testrange.split(' ')[1]) and int(testrange.split(' ')[1] < 254:
+        parts = testrange.split(' ')
+        if len(parts) == 2 and testrange.split(' ')[0].isdigit() and testrange.split(' ')[1].isdigit() and int(testrange.split(' ')[0]) < int(testrange.split(' ')[1]) and int(testrange.split(' ')[1]) > 0 and int(testrange.split(' ')[1]) < 254:
             break
         else:
             print("Error, please enter two numbers between 0 and 253 separated by a space, with the first number being smaller than the seond one.")
@@ -152,7 +166,10 @@ def pipeline():
     cwd(path)
     reads = mapqclean1(file)
     mapqcheck(reads, split1, split2)
-    goodreads = mapqclean2(file, int(threshold))
+    if int(threshold) == -1:
+        goodreads = reads
+    else:
+        goodreads = mapqclean2(file, int(threshold))
     print(f"You have the following amount of reads per chromosome:")
     chromcount(goodreads)
     print(f"You have the following amount of reads per flag:")
@@ -163,6 +180,20 @@ def pipeline():
             break
         else:
             flagint(answer)
+    while True:
+        answer2 = input("Do you wish to see a detailed breakdown of the number of reads associated with each CIGAR present in the file? Type either 'Yes' or 'No'.")
+        if answer2 == 'No':
+            break
+        elif answer2 == 'Yes':
+            print("You have the following amount of reads per CIGAR:")
+            cigarcount(goodreads)
+            while True:
+                cigarnum = input("Enter a CIGAR you wish to interpret. Once you are done, enter 'No':")
+                if cigarnum == 'No':
+                    break
+                else:
+                    cigarint(cigarnum)
+            
         
 
     
