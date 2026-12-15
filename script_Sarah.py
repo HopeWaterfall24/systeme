@@ -10,19 +10,18 @@ def mapqclean1(file):
     totalcount = 0
     for line in f:
         if not line.startswith('@'):
-            flds = line.strip().split('	')
             reads.append(line)
     f.close()
     return reads
 
-# Removes bad quality reads based on a minimum MAPQ threshhold, along with the header. Also prints a note about the percentage of reads that can be exploited.
+# Removes bad quality reads based on a minimum MAPQ threshold, along with the header. Also prints a note about the percentage of reads that can be exploited.
 def mapqclean2(file, threshold):
     f = open(file)
     goodquality = []
     totalcount = 0
     for line in f:
         if not line.startswith('@'):
-            flds = line.strip().split('	')
+            flds = line.split('	')
             if int(flds[4]) >= threshold and int(flds[4]) != 255:
                 goodquality.append(line)
             totalcount = totalcount + 1
@@ -37,7 +36,7 @@ def mapqcheck(goodquality, split1, split2,):
     third = 0
     null = 0
     for i in goodquality:
-        flds = i.strip().split('	')
+        flds = i.split('	')
         if int(flds[4]) <= split1:
             first = first + 1
         elif int(flds[4]) <= split2:
@@ -55,7 +54,7 @@ def mapqcheck(goodquality, split1, split2,):
 def fieldextract (list, fieldnum):
   res = []
   for line in list:
-    flds = line.strip().split('	')
+    flds = line.split('	')
     res.append(flds[fieldnum])
   return res
   
@@ -103,7 +102,7 @@ def cigarint(cigar):
 def chromcount(goodquality):
     countchrom = {}
     for line in goodquality:
-        flds = line.strip().split('	')
+        flds = line.split('	')
         if flds[2].startswith('*'):
             if flds[2] not in countchrom:
                 countchrom['Unmapped'] = 1
@@ -120,7 +119,7 @@ def chromcount(goodquality):
 def flagcount(goodquality):
     count = {}
     for line in goodquality:
-        flds = line.strip().split('	')
+        flds = line.split('	')
         if flds[1] not in count:
             count[flds[1]] = 1
         else:
