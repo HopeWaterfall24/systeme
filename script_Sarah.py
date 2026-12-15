@@ -156,23 +156,33 @@ def graphflag(goodquality):
     plt.xlabel("Flags")
     plt.ylabel("Number of reads")
 
+# Creates a custom input function to be used in the pipeline so that the user can exit at any time and doesn't have to risk getting stuck.
+import builtins
+def custom_input(prompt=""):
+    userinput = builtins.input(prompt)
+    if userinput == "exit":
+        print("Exit command detected!")
+        exit()
+    return userinput
+
 # Creates a pipeline for a user of the script.
 def pipeline():
-    path = input('Enter path: ')
+    print("At any point, if you wish to exit, please type 'exit').
+    path = custom_input('Enter path: ')
     while True:
-        file = input('Enter SAM file: ')
+        file = custom_input('Enter SAM file: ')
         if file.endswith('.sam'):
             break
         else:
             print("Error, please enter the name of a file that ends in '.sam'. ")
     while True:
-        threshold = input('What do you want your minimum threshold of MAPQ to be to consider a reading exploitable? If you want to ignore this, respond -1. ')
-        if threshold.lstrip("-").isdigit() and threshold == 1:
+        threshold = custom_input('What do you want your minimum threshold of MAPQ to be to consider a reading exploitable? If you want to ignore this, respond -1. ')
+        if threshold.lstrip("-").isdigit() and threshold == '-1':
             break
         else:
             print("Error, please enter an integer: ")
     while True:
-        testrange = input('What range do you want your reads to be classified by? Please enter two numbers between 0 and 253 separated by a space, with the first number being smaller than the seond one. ')
+        testrange = custom_input('What range do you want your reads to be classified by? Please enter two numbers between 0 and 253 separated by a space, with the first number being smaller than the seond one. ')
         parts = testrange.split(' ')
         if len(parts) == 2 and testrange.split(' ')[0].isdigit() and testrange.split(' ')[1].isdigit() and int(testrange.split(' ')[0]) < int(testrange.split(' ')[1]) and int(testrange.split(' ')[1]) > 0 and int(testrange.split(' ')[1]) < 254:
             break
@@ -192,7 +202,7 @@ def pipeline():
     print(f"You have the following amount of reads per flag: ")
     flagcount(goodreads)
     while True:
-        answer = input("If you wish to interpret a specific flag, enter the number here. Once you are done, enter 'No'. ")
+        answer = custom_input("If you wish to interpret a specific flag, enter the number here. Once you are done, enter 'No'. ")
         if  not answer.isdigit():
             if answer == 'No':
                 break
@@ -201,14 +211,14 @@ def pipeline():
         else:
             flagint(answer)
     while True:
-        answer2 = input("Do you wish to see a detailed breakdown of the number of reads associated with each CIGAR present in the file? Type either 'Yes' or 'No'. ")
+        answer2 = custom_input("Do you wish to see a detailed breakdown of the number of reads associated with each CIGAR present in the file? Type either 'Yes' or 'No'. ")
         if answer2 == 'No':
             break
         elif answer2 == 'Yes':
             print("You have the following amount of reads per CIGAR: ")
             cigarcount(goodreads)
             while True:
-                cigarnum = input("Enter a CIGAR you wish to interpret. Once you are done, enter 'No': ")
+                cigarnum = custom_input("Enter a CIGAR you wish to interpret. Once you are done, enter 'No': ")
                 if cigarnum == 'No':
                     break
                 else:
@@ -216,7 +226,7 @@ def pipeline():
         else:
             print("Error, please enter either 'Yes' or 'No'. ")
     while True:
-        plot = input("Do you wish to see a plot of the repartition of your flags per number of reads? Type either 'Yes' or 'No'. ")
+        plot = custom_input("Do you wish to see a plot of the repartition of your flags per number of reads? Type either 'Yes' or 'No'. ")
         if plot == 'No':
             break
         elif plot == 'Yes':
