@@ -146,6 +146,7 @@ def cigarcount(goodquality):
 # Plots a graph of flag count.
 import matplotlib
 import matplotlib.pyplot as plt
+matplotlib.use("Agg")
 def graphflag(goodquality):
     flags = []
     count = []
@@ -157,7 +158,7 @@ def graphflag(goodquality):
     plt.title("Repartition of flags")
     plt.xlabel("Flags")
     plt.ylabel("Number of reads")
-    plt.show()
+    plt.savefig('flagcount.png')
 
 # Plots a graph of chromosome count.
 def graphchrom(goodquality):
@@ -171,7 +172,7 @@ def graphchrom(goodquality):
     plt.title("Repartition of reads on chromosomes")
     plt.xlabel("Chromosome")
     plt.ylabel("Number of reads")
-    plt.show()
+    plt.savefig('chromcount.png')
 
 # Plots a graph of CIGAR count.
 def graphcigar(goodquality):
@@ -185,7 +186,7 @@ def graphcigar(goodquality):
     plt.title("Repartition of reads per CIGAR")
     plt.xlabel("CIGAR")
     plt.ylabel("Number of reads")
-    plt.show()
+    plt.savefig('cigarcount.png')
 
 # Creates a custom input function to be used in the pipeline so that the user can exit at any time and doesn't have to risk getting stuck.
 import builtins
