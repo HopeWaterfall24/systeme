@@ -73,7 +73,7 @@ def flagint(flag):
         if i == -1:
             break
     if  flagres != 0:
-        print("Error, please enter a valid flag or write 'No' to exit:")
+        print("Error, please enter a valid flag or write 'No' to exit.")
     else:
         print(result)
 
@@ -98,6 +98,7 @@ def cigarint(cigar):
             res += f" {cigarcode[i]}; "
         else:
             print('Error, please enter a valid CIGAR:')
+            res = ''
     print(f"{res.rstrip('; ')}")
 
 # Counts the number of reads mapped to each chromosome.
@@ -141,26 +142,26 @@ def cigarcount(goodquality):
 
 # Creates a pipeline for a user of the script.
 def pipeline():
-    path = input('Enter path:')
+    path = input('Enter path: ')
     while True:
-        file = input('Enter SAM file:')
+        file = input('Enter SAM file: ')
         if file.endswith('.sam'):
             break
         else:
-            print("Error, please enter the name of a file that ends in '.sam'.")
+            print("Error, please enter the name of a file that ends in '.sam'. ")
     while True:
-        threshold = input('What do you want your minimum threshold of MAPQ to be to consider a reading exploitable? If you want to ignore this, respond -1.')
-        if threshold.lstrip("-").isdigit():
+        threshold = input('What do you want your minimum threshold of MAPQ to be to consider a reading exploitable? If you want to ignore this, respond -1. ')
+        if threshold.lstrip("-").isdigit() and threshold == 1:
             break
         else:
-            print("Error, please enter an integer:")
+            print("Error, please enter an integer: ")
     while True:
-        testrange = input('What range do you want your reads to be classified by? Please enter two numbers between 0 and 253 separated by a space, with the first number being smaller than the seond one.')
+        testrange = input('What range do you want your reads to be classified by? Please enter two numbers between 0 and 253 separated by a space, with the first number being smaller than the seond one. ')
         parts = testrange.split(' ')
         if len(parts) == 2 and testrange.split(' ')[0].isdigit() and testrange.split(' ')[1].isdigit() and int(testrange.split(' ')[0]) < int(testrange.split(' ')[1]) and int(testrange.split(' ')[1]) > 0 and int(testrange.split(' ')[1]) < 254:
             break
         else:
-            print("Error, please enter two numbers between 0 and 253 separated by a space, with the first number being smaller than the seond one.")
+            print("Error, please enter two numbers between 0 and 253 separated by a space, with the first number being smaller than the second one. ")
     split1 = int(testrange.split(' ')[0])
     split2 = int(testrange.split(' ')[1])
     cwd(path)
@@ -170,30 +171,32 @@ def pipeline():
         goodreads = reads
     else:
         goodreads = mapqclean2(file, int(threshold))
-    print(f"You have the following amount of reads per chromosome:")
+    print(f"You have the following amount of reads per chromosome: ")
     chromcount(goodreads)
-    print(f"You have the following amount of reads per flag:")
+    print(f"You have the following amount of reads per flag: ")
     flagcount(goodreads)
     while True:
-        answer = input("If you wish to interpret a specific flag, enter the number here. Once you are done, enter 'No'.")
+        answer = input("If you wish to interpret a specific flag, enter the number here. Once you are done, enter 'No'. ")
         if  not answer.isdigit():
-            break
+            if answer == 'No':
+                break
+            else:
+                print("Error, please enter either a valid flag number or 'No'. ")
         else:
             flagint(answer)
     while True:
-        answer2 = input("Do you wish to see a detailed breakdown of the number of reads associated with each CIGAR present in the file? Type either 'Yes' or 'No'.")
+        answer2 = input("Do you wish to see a detailed breakdown of the number of reads associated with each CIGAR present in the file? Type either 'Yes' or 'No'. ")
         if answer2 == 'No':
             break
         elif answer2 == 'Yes':
-            print("You have the following amount of reads per CIGAR:")
+            print("You have the following amount of reads per CIGAR: ")
             cigarcount(goodreads)
             while True:
-                cigarnum = input("Enter a CIGAR you wish to interpret. Once you are done, enter 'No':")
+                cigarnum = input("Enter a CIGAR you wish to interpret. Once you are done, enter 'No': ")
                 if cigarnum == 'No':
                     break
                 else:
                     cigarint(cigarnum)
-            
-        
 
-    
+# Runs the pipeline, calling all the subsequent functions
+pipeline()
