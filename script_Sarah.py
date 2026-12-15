@@ -140,6 +140,22 @@ def cigarcount(goodquality):
             count[flds[5]] = count[flds[5]] + 1
     print(count)
 
+# Plots a graph of flag count.
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+def graphflag(goodquality):
+    flags = []
+    count = []
+    for i in flagcount(goodquality):
+        flags.append(i)
+        count.append(flagcount(goodquality)[i])
+    plt.figure(figsize=(8, 6))
+    plt.bar(flags, count)
+    plt.title("Repartition of flags")
+    plt.xlabel("Flags")
+    plt.ylabel("Number of reads")
+
 # Creates a pipeline for a user of the script.
 def pipeline():
     path = input('Enter path: ')
@@ -197,6 +213,17 @@ def pipeline():
                     break
                 else:
                     cigarint(cigarnum)
+        else:
+            print("Error, please enter either 'Yes' or 'No'. ")
+    while True:
+        plot = input("Do you wish to see a plot of the repartition of your flags per number of reads? Type either 'Yes' or 'No'. ")
+        if plot == 'No':
+            break
+        elif plot == 'Yes':
+            graphflag(goodreads)
+        else:
+            print("Error, please enter either 'Yes' or 'No'. ")
 
 # Runs the pipeline, calling all the subsequent functions
 pipeline()
+
