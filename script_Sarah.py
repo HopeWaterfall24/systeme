@@ -111,9 +111,9 @@ def chromcount(goodquality):
                 countchrom['Unmapped'] = countchrom['Unmapped'] + 1
         else:
             if flds[2] not in countchrom:
-                countchrom[flds[1]] = 1
+                countchrom[flds[2]] = 1
             else:
-                countchrom[flds[1]] = countchrom[flds[1]] + 1
+                countchrom[flds[2]] = countchrom[flds[2]] + 1
     print(countchrom)
 
 # Counts the number of reads associated with each flag present in the file.
@@ -154,8 +154,10 @@ def pipeline():
     reads = mapqclean1(file)
     mapqcheck(reads, split1, split2)
     goodreads = mapqclean2(file, int(threshold))
-    print(f"You have the following amount of reads per chromosome: {chromcount(goodreads)}")
-    print(f"You have the following amount of reads per flag: {flagcount(goodreads)}")
+    print(f"You have the following amount of reads per chromosome:")
+    chromcount(goodreads)
+    print(f"You have the following amount of reads per flag:")
+    flagcount(goodreads)
     while True:
         answer = input("If you wish to interpret a specific flag, enter the number here. Once you are done, enter 'No'.")
         if  not answer.isdigit():
