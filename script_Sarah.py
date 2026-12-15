@@ -214,8 +214,9 @@ def pipeline():
             print('Please enter a valid path and sam file.')
     while True:
         threshold = custom_input('What do you want your minimum threshold of MAPQ to be to consider a reading exploitable? If you want to ignore this, respond -1. ')
-        if int(threshold) >= -1 and int(threshold) <=255:
-            break
+        if threshold.lstrip('-').isdigit():
+            if int(threshold) >= -1 and int(threshold) <=255:
+                break
         else:
             print("Error, please enter an integer between -1 and 255: ")
     while True:
