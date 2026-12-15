@@ -167,7 +167,7 @@ def custom_input(prompt=""):
 
 # Creates a pipeline for a user of the script.
 def pipeline():
-    print("At any point, if you wish to exit, please type 'exit').
+    print("At any point, if you wish to exit, please type 'exit'").
     path = custom_input('Enter path: ')
     while True:
         file = custom_input('Enter SAM file: ')
