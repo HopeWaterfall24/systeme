@@ -200,6 +200,7 @@ def custom_input(prompt=""):
 # Creates a pipeline for a user of the script.
 def pipeline():
     print("At any point, if you wish to exit, please type 'exit'.")
+    # This is made possible by the custom_input() function that is used instead of the regular input().
     while True:
         path = custom_input('Enter path: ')
         while True:
@@ -212,6 +213,7 @@ def pipeline():
             break
         else:
             print('Please enter a valid path and sam file.')
+            # Loops if the path/samfile combination is invalid.
     while True:
         threshold = custom_input('What do you want your minimum threshold of MAPQ to be to consider a reading exploitable? If you want to ignore this, respond -1. ')
         if threshold.lstrip('-').isdigit():
@@ -219,6 +221,7 @@ def pipeline():
                 break
         else:
             print("Error, please enter an integer between -1 and 255: ")
+            # Determines the threshold that will be used with mapqclean2.
     while True:
         testrange = custom_input('What range do you want your reads to be classified by? Please enter two numbers between 0 and 253 separated by a space, with the first number being smaller than the second one. ')
         parts = testrange.split(' ')
@@ -228,6 +231,7 @@ def pipeline():
             print("Error, please enter two numbers between 0 and 253 separated by a space, with the first number being smaller than the second one. ")
     split1 = int(testrange.split(' ')[0])
     split2 = int(testrange.split(' ')[1])
+    # Determines the ranges that will be used with mapqcheck. Splits one entry of user input into two numbers.
     cwd(path)
     reads = mapqclean1(file)
     mapqcheck(reads, split1, split2)
@@ -235,10 +239,12 @@ def pipeline():
         goodreads = reads
     else:
         goodreads = mapqclean2(file, int(threshold))
+        # Condition so that if the input for the threshold is -1, as announced, only the header is removed. Otherwise, all reads with a MAPQ below the threshold or a MAPQ of 255 are removed.
     print(f"You have the following amount of reads per chromosome: ")
     chromcount(goodreads)
     print(f"You have the following amount of reads per flag: ")
     flagcount(goodreads)
+    # Flag interpretation
     while True:
         answer = custom_input("If you wish to interpret a specific flag, enter the number here. Once you are done, enter 'No'. ")
         if  not answer.isdigit():
@@ -248,6 +254,7 @@ def pipeline():
                 print("Error, please enter either a valid flag number or 'No'. ")
         else:
             flagint(answer)
+    # CIGAR interpretation
     while True:
         answer2 = custom_input("Do you wish to see a detailed breakdown of the number of reads associated with each CIGAR present in the file? Type either 'Yes' or 'No'. ")
         if answer2 == 'No':
@@ -264,6 +271,7 @@ def pipeline():
             break
         else:
             print("Error, please enter either 'Yes' or 'No'. ")
+    # Flag count plot
     while True:
         plot = custom_input("Do you wish to see a plot of the repartition of your reads per flag? Type either 'Yes' or 'No'. ")
         if plot == 'No':
@@ -273,6 +281,7 @@ def pipeline():
             break
         else:
             print("Error, please enter either 'Yes' or 'No'. ")
+    # Chromosome count plot
     while True:
         plot2 = custom_input("Do you wish to see a plot of the repartition of your reads per chromosome? Type either 'Yes' or 'No'. ")
         if plot2 == 'No':
@@ -282,6 +291,7 @@ def pipeline():
             break
         else:
             print("Error, please enter either 'Yes' or 'No'. ")
+    # CIGAR count plot
     while True:
         plot3 = custom_input("Do you wish to see a plot of the repartition of your reads per CIGAR? Type either 'Yes' or 'No'. ")
         if plot3 == 'No':
