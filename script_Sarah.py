@@ -199,13 +199,18 @@ def custom_input(prompt=""):
 # Creates a pipeline for a user of the script.
 def pipeline():
     print("At any point, if you wish to exit, please type 'exit'.")
-    path = custom_input('Enter path: ')
     while True:
-        file = custom_input('Enter SAM file: ')
-        if file.endswith('.sam'):
+        path = custom_input('Enter path: ')
+        while True:
+            file = custom_input('Enter SAM file: ')
+            if file.endswith('.sam'):
+                break
+            else:
+                print("Error, please enter the name of a file that ends in '.sam'. ")
+        if os.path.exists(file):
             break
         else:
-            print("Error, please enter the name of a file that ends in '.sam'. ")
+            print('Please enter a valid path and sam file.')
     while True:
         threshold = custom_input('What do you want your minimum threshold of MAPQ to be to consider a reading exploitable? If you want to ignore this, respond -1. ')
         if int(threshold) >= -1 and int(threshold) <=255:
