@@ -3,18 +3,29 @@ import os
 def cwd (path):
     os.chdir(path)
 
-# Removes bad quality reads based on a minimum MAPQ threshhold, along with the header. Also prints a note about the percentage of reads that can be exploited
-def mapqclean(file, threshold):
-    if file.endswith('.sam'):
-        f = open(file)
-        goodquality = []
-        totalcount = 0
-        for line in f:
-            if not line.startswith('@'):
-                flds = line.strip().split('	')
-                if int(flds[4]) >= threshold and int(flds[4]) != 255:
-                    goodquality.append(line)
-                totalcount = totalcount + 1
+# Removes header and separates the file into a list.
+def mapqclean1(file):
+    f = open(file)
+    reads = []
+    totalcount = 0
+    for line in f:
+        if not line.startswith('@'):
+            flds = line.strip().split('	')
+            reads.append(line)
+    f.close()
+    return reads
+
+# Removes bad quality reads based on a minimum MAPQ threshhold, along with the header. Also prints a note about the percentage of reads that can be exploited.
+def mapqclean2(file, threshold):
+    f = open(file)
+    goodquality = []
+    totalcount = 0
+    for line in f:
+        if not line.startswith('@'):
+            flds = line.strip().split('	')
+            if int(flds[4]) >= threshold and int(flds[4]) != 255:
+                goodquality.append(line)
+            totalcount = totalcount + 1
     print(f"{len(goodquality)} reads out of {totalcount} can be exploited.")
     f.close()
     return goodquality
@@ -31,7 +42,7 @@ def mapqcheck(goodquality, split1, split2,):
             first = first + 1
         elif int(flds[4]) <= split2:
             second = second + 1
-        elif int(flds[4]) < 254:
+        elif int(flds[4]) < 255:
             third = third + 1
         else:
             null = null + 1
@@ -50,17 +61,22 @@ def fieldextract (list, fieldnum):
   
 # Interprets a flag to distinguish which characteristics it's associated with.
 def flagint(flag):
-  flagvalues = [1,2,4,8,16,32,64,128, 256, 512, 1024, 2048]
-  binres = ["template having multiple segments in sequencing", "each segment properly aligned according to the aligner", "segment unmapped", "next segment in the template unmapped", "SEQ being reverse complemented", "SEQ of the next segment in the template being reverse complemented", "the first segment in the template", "the last segment in the template", "secondary alignment", "not passing filters, such as platform/vendor quality controls", "PCR or optical duplicate", "supplementary alignment"]
-  flagres = int(flag)
-  i = len(flagvalues)-1
-  result = {}
-  while flagres != 0:
-    if flagres >= flagvalues[i]:
-      flagres = flagres - flagvalues[i]
-      result.update({i+1: binres[i]})
-      i = i - 1
-  return result
+    flagvalues = [1,2,4,8,16,32,64,128, 256, 512, 1024, 2048]
+    binres = ["template having multiple segments in sequencing", "each segment properly aligned according to the aligner", "segment unmapped", "next segment in the template unmapped", "SEQ being reverse complemented", "SEQ of the next segment in the template being reverse complemented", "the first segment in the template", "the last segment in the template", "secondary alignment", "not passing filters, such as platform/vendor quality controls", "PCR or optical duplicate", "supplementary alignment"]
+    flagres = int(flag)
+    i = len(flagvalues)-1
+    result = {}
+    while flagres != 0:
+        if flagres >= flagvalues[i]:
+            flagres = flagres - flagvalues[i]
+            result.update({i+1: binres[i]})
+        i = i - 1
+        if i == -1:
+            break
+    if  flagres != 0:
+        print("Error, please enter a valid flag or write 'No' to exit:")
+    else:
+        print(result)
 
 # Interprets CIGAR.
 def cigarint(cigar):
@@ -89,19 +105,19 @@ def chromcount(goodquality):
     for line in goodquality:
         flds = line.strip().split('	')
         if flds[2].startswith('*'):
-            if flds[2] not in count:
+            if flds[2] not in countchrom:
                 countchrom['Unmapped'] = 1
             else:
                 countchrom['Unmapped'] = countchrom['Unmapped'] + 1
         else:
-            if flds[2] not in count:
+            if flds[2] not in countchrom:
                 countchrom[flds[1]] = 1
             else:
                 countchrom[flds[1]] = countchrom[flds[1]] + 1
     print(countchrom)
 
 # Counts the number of reads associated with each flag present in the file.
-def flagcount(file):
+def flagcount(goodquality):
     count = {}
     for line in goodquality:
         flds = line.strip().split('	')
@@ -110,3 +126,42 @@ def flagcount(file):
         else:
             count[flds[1]] = count[flds[1]] + 1
     print(count)
+
+# Creates a pipeline for a user of the script.
+def pipeline():
+    path = input('Enter path:')
+    while True:
+        file = input('Enter SAM file:')
+        if file.endswith('.sam'):
+            break
+        else:
+            print("Error, please enter the name of a file that ends in '.sam'.")
+    while True:
+        threshold = input('What do you want your minimum threshold of MAPQ to be to consider a reading exploitable? If you want to ignore this, respond -1.')
+        if threshold.lstrip("-").isdigit():
+            break
+        else:
+            print("Error, please enter an integer:")
+    while True:
+        testrange = input('What range do you want your reads to be classified by? Please enter two numbers between 0 and 253 separated by a space, with the first number being smaller than the seond one.')
+        if testrange.split(' ')[0].isdigit() and testrange.split(' ')[1].isdigit() and int(testrange.split(' ')[0]) < int(testrange.split(' ')[1]) and int(testrange.split(' ')[1] < 254:
+            break
+        else:
+            print("Error, please enter two numbers between 0 and 253 separated by a space, with the first number being smaller than the seond one.")
+    split1 = int(testrange.split(' ')[0])
+    split2 = int(testrange.split(' ')[1])
+    cwd(path)
+    reads = mapqclean1(file)
+    mapqcheck(reads, split1, split2)
+    goodreads = mapqclean2(file, int(threshold))
+    print(f"You have the following amount of reads per chromosome: {chromcount(goodreads)}")
+    print(f"You have the following amount of reads per flag: {flagcount(goodreads)}")
+    while True:
+        answer = input("If you wish to interpret a specific flag, enter the number here. Once you are done, enter 'No'.")
+        if  not answer.isdigit():
+            break
+        else:
+            flagint(answer)
+        
+
+    
