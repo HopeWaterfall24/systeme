@@ -209,7 +209,8 @@ def pipeline():
                 break
             else:
                 print("Error, please enter the name of a file that ends in '.sam'. ")
-        if os.path.exists(file):
+        test = os.path.join(path, file)
+        if os.path.isfile(test):
             break
         else:
             print('Please enter a valid path and sam file.')
