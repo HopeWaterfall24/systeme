@@ -1,4 +1,5 @@
 SAM File Analysis
+
 A Python program that reads a SAM alignment file and reports how reads are mapped, how reliable the alignments are, and how they are distributed along the reference sequence.
 Developed as part of a programming practical in the M1 Bioinformatics program at the University of Montpellier, France (2026).
 Run script.py for a general analysis of your SAM file and script2.py for a more customizable analysis.
@@ -6,6 +7,7 @@ Run script.py for a general analysis of your SAM file and script2.py for a more 
 By Michèle Bindzi Assomo AND Sarah MIZAC
 
 Features
+
 Each line of the SAM file (excluding the header) represents one alignment. Alignments are the unit used throughout this document.
 General statistics: total number of alignments and distribution per chromosome (mapped alignments only).
 FLAG analysis: count of each FLAG value and of the usual paired FLAGs (e.g. 99/147, 83/163).
@@ -27,6 +29,7 @@ Matplotlib: `pip install matplotlib`.
 The modules `os`, `sys` and `re` are part of the Python standard library.
 
 Usage
+
 ```bash
 python3 script.py mapping.sam
 ```
@@ -53,6 +56,7 @@ Project structure
 └── read_distributionReference.png
 ```
 Results
+
 Analysis of `mapping.sam` (351,330 alignments):
 Category	Alignments	% of primary alignments
 Fully mapped	349,968	99.61 %
@@ -62,7 +66,9 @@ Secondary	0	–
 Supplementary	0	–
 Total	351,330	
 Most primary alignments are fully mapped. A smaller number are unmapped, while only 47 are partially mapped. No secondary or supplementary alignments were found in this dataset.
+
 Graphs
+
 Read classification: proportion of fully mapped, partially mapped and unmapped alignments.
 ![Read classification](reads_graph.png)
 MAPQ distribution: most alignments have a MAPQ score between 60 and 254.
@@ -71,8 +77,11 @@ Chromosome distribution: number of mapped alignments per reference sequence. All
 ![Chromosome distribution](chromosomes_graph.png)
 Read distribution along the reference: read starting positions are fairly evenly distributed across the reference, with small differences between the 100,000 bp windows.
 ![Read distribution along the reference](read_distributionReference.png)
+
 Output files
+
 File	Content
+
 `fully_mapped_reads.fasta`	Sequences of fully mapped reads
 `partially_mapped_reads.fasta`	Sequences of partially mapped reads
 `unmapped_reads.fasta`	Sequences of unmapped reads
@@ -87,11 +96,15 @@ File	Content
 `read_distributionReference.png`	Read distribution along the reference
 
 Limitations
+
 Classification relies on FLAG and CIGAR information only; it does not provide a complete assessment of alignment quality.
 Read distribution is based on read starting positions only, so it does not show the exact coverage of the reference.
 Chromosome counts include secondary and supplementary alignments, unlike the primary read classification.
 
 For more information on this format:
+
 https://en.wikipedia.org/wiki/SAM_(file_format)
+
 Yuansheng Liu, Xiangzhen Shen, Yongshun Gong, Yiping Liu, Bosheng Song, Xiangxiang Zeng, Sequence Alignment/Map format: a comprehensive review of approaches and applications, Briefings in Bioinformatics, Volume 24, Issue 5, September 2023, bbad320, https://doi-org.docelec.univ-lyon1.fr/10.1093/bib/bbad320
+
 https://sequencing.qcfail.com/articles/mapq-values-are-really-useful-but-their-implementation-is-a-mess/
