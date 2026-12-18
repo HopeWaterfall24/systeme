@@ -1,8 +1,3 @@
-# Sets working directory.
-import os
-def cwd (path):
-    os.chdir(path)
-
 # Removes header and separates the file into a list.
 def mapqclean1(file):
     f = open(file)
@@ -76,6 +71,28 @@ def flagint(flag):
         print("Error, please enter a valid flag or write 'No' to exit.")
     else:
         print(result)
+    return result
+
+# Prints table of flags and their interpretation.
+import pandas
+def flagtable(flags):
+    dico = {}
+    for i in flags:
+        if i not in dico:
+            interpret = flagint(i)
+            dico[i] = ", ".join(interpret.values())
+    table = pandas.DataFrame(dico.items())
+    table.columns = ['FLAG', 'INTERPRETATION']
+    print(table)
+    while True:
+        answer = custom_input('Do you wish to save this table? Y/N')
+        if answer.upper() == 'Y':
+            table.to_csv("flag_interpretation.csv", index =False)
+            break
+        elif answer.upper() == 'N':
+            break
+        else:
+            print('Please enter Y or N.')
 
 # Interprets CIGAR.
 def cigarint(cigar):
@@ -202,38 +219,31 @@ def pipeline():
     print("At any point, if you wish to exit, please type 'exit'.")
     # This is made possible by the custom_input() function that is used instead of the regular input().
     while True:
-        path = custom_input('Enter path: ')
-        while True:
-            file = custom_input('Enter SAM file: ')
-            if file.endswith('.sam'):
-                break
-            else:
-                print("Error, please enter the name of a file that ends in '.sam'. ")
-        test = os.path.join(path, file)
-        if os.path.isfile(test):
+        file = custom_input('Enter SAM file: ')
+        if file.endswith('.sam'):
             break
         else:
-            print('Please enter a valid path and sam file.')
-            # Loops if the path/samfile combination is invalid.
+            print("Error, please enter the name of a file that ends in '.sam'. ")
+    print('The MAPQ field in a SAM file refers to the mapping quality. Different aligners will result in varying MAPQs, however typically, the higher the MAPQ is, the better the quality is as well. With the added convention that MAPQs of 255 correspond to missing data.')
     while True:
-        threshold = custom_input('What do you want your minimum threshold of MAPQ to be to consider a reading exploitable? If you want to ignore this, respond -1. ')
+        threshold = custom_input('What do you want your minimum threshold of MAPQ to be to consider a reading exploitable? If you want to ignore this, respond -1: ')
         if threshold.lstrip('-').isdigit():
             if int(threshold) >= -1 and int(threshold) <=255:
                 break
         else:
             print("Error, please enter an integer between -1 and 255: ")
             # Determines the threshold that will be used with mapqclean2.
+    print('You will be able to choose a custum range for how you want your reads to be classified. One low range, one middle range, one high range, and any reads with a MAPQ of 255.')
     while True:
         testrange = custom_input('What range do you want your reads to be classified by? Please enter two numbers between 0 and 253 separated by a space, with the first number being smaller than the second one. ')
         parts = testrange.split(' ')
         if len(parts) == 2 and testrange.split(' ')[0].isdigit() and testrange.split(' ')[1].isdigit() and int(testrange.split(' ')[0]) < int(testrange.split(' ')[1]) and int(testrange.split(' ')[1]) > 0 and int(testrange.split(' ')[1]) < 254:
             break
         else:
-            print("Error, please enter two numbers between 0 and 253 separated by a space, with the first number being smaller than the second one. ")
+            print("Error, please enter two numbers between 0 and 253 separated by a space, with the first number being smaller than the second one: ")
     split1 = int(testrange.split(' ')[0])
     split2 = int(testrange.split(' ')[1])
     # Determines the ranges that will be used with mapqcheck. Splits one entry of user input into two numbers.
-    cwd(path)
     reads = mapqclean1(file)
     mapqcheck(reads, split1, split2)
     if int(threshold) == -1:
@@ -243,65 +253,73 @@ def pipeline():
         # Condition so that if the input for the threshold is -1, as announced, only the header is removed. Otherwise, all reads with a MAPQ below the threshold or a MAPQ of 255 are removed.
     print(f"You have the following amount of reads per chromosome: ")
     chromcount(goodreads)
+    print('Each read is associated with a flag that describes it. This flag is a number that can be interpreted. For each read, there is a complimentary read with a different flag.')
     print(f"You have the following amount of reads per flag: ")
     flagcount(goodreads)
     # Flag interpretation
     while True:
-        answer = custom_input("If you wish to interpret a specific flag, enter the number here. Once you are done, enter 'No'. ")
+        table1 = custom_input('Do you wish to see a table of all flag values in your SAM file and their interpretation? Y/N: ')
+        if table1.upper() == 'N':
+            break
+        elif table1.upper() == 'Y':
+            flagtable(flagcount(goodreads))
+    while True:
+        answer = custom_input("If you wish to interpret a specific flag, enter the number here. Once you are done, enter 'N': ")
         if  not answer.isdigit():
-            if answer == 'No':
+            if answer.upper() == 'N':
                 break
             else:
-                print("Error, please enter either a valid flag number or 'No'. ")
+                print("Error, please enter either a valid flag number or 'N'. ")
         else:
-            flagint(answer)
+            flagint(answer)        
     # CIGAR interpretation
+    print('CIGAR stands for Compact Idiosyncratic Gapped Alignment Report. It describes the nucleotides of each read in detail, such as whether they were a match, insertion, deletion, etc.')
     while True:
-        answer2 = custom_input("Do you wish to see a detailed breakdown of the number of reads associated with each CIGAR present in the file? Type either 'Yes' or 'No'. ")
-        if answer2 == 'No':
+        answer2 = custom_input("Do you wish to see a detailed breakdown of the number of reads associated with each CIGAR present in the file? Y/N: ")
+        if answer2.upper() == 'N':
             break
-        elif answer2 == 'Yes':
+        elif answer2.upper() == 'Y':
             print("You have the following amount of reads per CIGAR: ")
             cigarcount(goodreads)
             while True:
-                cigarnum = custom_input("Enter a CIGAR you wish to interpret. Once you are done, enter 'No': ")
-                if cigarnum == 'No':
+                cigarnum = custom_input("Enter a CIGAR you wish to interpret. Once you are done, enter 'N': ")
+                if cigarnum.upper() == 'N':
                     break
                 else:
                     cigarint(cigarnum)
             break
         else:
-            print("Error, please enter either 'Yes' or 'No'. ")
+            print("Error, please enter either 'Y' or 'N'. ")
     # Flag count plot
     while True:
-        plot = custom_input("Do you wish to see a plot of the repartition of your reads per flag? Type either 'Yes' or 'No'. ")
-        if plot == 'No':
+        plot = custom_input("Do you wish to see a plot of the repartition of your reads per flag? Y/N: ")
+        if plot.upper() == 'N':
             break
-        elif plot == 'Yes':
+        elif plot.upper() == 'Y':
             graphflag(goodreads)
             break
         else:
-            print("Error, please enter either 'Yes' or 'No'. ")
+            print("Error, please enter either 'Y' or 'N'. ")
     # Chromosome count plot
     while True:
-        plot2 = custom_input("Do you wish to see a plot of the repartition of your reads per chromosome? Type either 'Yes' or 'No'. ")
-        if plot2 == 'No':
+        plot2 = custom_input("Do you wish to see a plot of the repartition of your reads per chromosome? Y/N: ")
+        if plot2.upper() == 'N':
             break
-        elif plot2 == 'Yes':
+        elif plot2.upper() == 'Y':
             graphchrom(goodreads)
             break
         else:
-            print("Error, please enter either 'Yes' or 'No'. ")
+            print("Error, please enter either 'Y' or 'N'. ")
     # CIGAR count plot
     while True:
-        plot3 = custom_input("Do you wish to see a plot of the repartition of your reads per CIGAR? Type either 'Yes' or 'No'. ")
-        if plot3 == 'No':
+        plot3 = custom_input("Do you wish to see a plot of the repartition of your reads per CIGAR? Y/N: ")
+        if plot3.upper() == 'N':
             break
-        elif plot3 == 'Yes':
+        elif plot3.upper() == 'Y':
             graphcigar(goodreads)
             break
         else:
-            print("Error, please enter either 'Yes' or 'No'. ")
+            print("Error, please enter either 'Y' or 'N'. ")
 
 # Runs the pipeline, calling all the subsequent functions
 pipeline()
