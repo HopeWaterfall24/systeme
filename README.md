@@ -83,16 +83,27 @@ Output files
 File	Content
 
 `fully_mapped_reads.fasta`	Sequences of fully mapped reads
+
 `partially_mapped_reads.fasta`	Sequences of partially mapped reads
+
 `unmapped_reads.fasta`	Sequences of unmapped reads
+
 `secondary_alignments.fasta`	Sequences of secondary alignments
+
 `supplementary_alignments.fasta`	Sequences of supplementary alignments
+
 `reads_summary.txt`	Count per read category
+
 `outputTable_cigar.txt`	One line per alignment: read name and the percentage of each CIGAR operation, separated by semicolons
+
 `Final_Cigar_table.txt`	Average percentage of each CIGAR operation over all alignments
+
 `reads_graph.png`	Read classification graph
+
 `mapq_graph.png`	MAPQ distribution graph
+
 `chromosomes_graph.png`	Chromosome distribution graph
+
 `read_distributionReference.png`	Read distribution along the reference
 
 Limitations
