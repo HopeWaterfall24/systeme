@@ -90,48 +90,62 @@ def readCategory(flag, cigar):
         return "fully_mapped"
 
 def classifyReads(information):
+
     fullyMappedReads = 0
     partiallyMappedReads = 0
     unmappedReads = 0
+    secondaryReads = 0
+    supplementaryReads = 0
 
     fullyMappedFile = open("fully_mapped_reads.fasta", "w")
     partiallyMappedFile = open("partially_mapped_reads.fasta", "w")
     unmappedFile = open("unmapped_reads.fasta", "w")
+    secondaryFile = open("secondary_alignments.fasta", "w")
+    supplementaryFile = open("supplementary_alignments.fasta", "w")
 
     for columns in information:
-
+        flagValue = int(columns[1])
         flag = flagBinary(columns[1])
         cigar = columns[5]
         readName = columns[0]
         sequence = columns[9]
-
-        category = readCategory(flag, cigar)
-
-        if category == "unmapped":
-            unmappedReads += 1
-            unmappedFile.write(">" + readName + "\n")
-            unmappedFile.write(sequence + "\n")
-
-        elif category == "partially_mapped":
-            partiallyMappedReads += 1
-            partiallyMappedFile.write(">" + readName + "\n")
-            partiallyMappedFile.write(sequence + "\n")
-
+        if flagValue & 256:
+            secondaryReads += 1
+            secondaryFile.write(">" + readName + "\n")
+            secondaryFile.write(sequence + "\n")
+        elif flagValue & 2048:
+            supplementaryReads += 1
+            supplementaryFile.write(">" + readName + "\n")
+            supplementaryFile.write(sequence + "\n")
         else:
-            fullyMappedReads += 1
-            fullyMappedFile.write(">" + readName + "\n")
-            fullyMappedFile.write(sequence + "\n")
-
-    summaryFile = open("reads_summary.txt", "w")
-    summaryFile.write("Total unmapped reads: " + str(unmappedReads) + "\n")
-    summaryFile.write("Total partially mapped reads: " + str(partiallyMappedReads) + "\n")
-    summaryFile.close()
-
+            category = readCategory(flag, cigar)
+            if category == "fully_mapped":
+                fullyMappedReads += 1
+                fullyMappedFile.write(">" + readName + "\n")
+                fullyMappedFile.write(sequence + "\n")
+            elif category == "partially_mapped":
+                partiallyMappedReads += 1
+                partiallyMappedFile.write(">" + readName + "\n")
+                partiallyMappedFile.write(sequence + "\n")
+            elif category == "unmapped":
+                unmappedReads += 1
+                unmappedFile.write(">" + readName + "\n")
+                unmappedFile.write(sequence + "\n")
     fullyMappedFile.close()
     partiallyMappedFile.close()
     unmappedFile.close()
+    secondaryFile.close()
+    supplementaryFile.close()
 
-    return fullyMappedReads, partiallyMappedReads, unmappedReads
+    summaryFile = open("reads_summary.txt", "w")
+    summaryFile.write("Total fully mapped reads: " + str(fullyMappedReads) + "\n")
+    summaryFile.write("Total partially mapped reads: " + str(partiallyMappedReads) + "\n")
+    summaryFile.write("Total unmapped reads: " + str(unmappedReads) + "\n")
+    summaryFile.write("Total secondary alignments: " + str(secondaryReads) + "\n")
+    summaryFile.write("Total supplementary alignments: " + str(supplementaryReads) + "\n")
+    summaryFile.close()
+   
+    return fullyMappedReads, partiallyMappedReads, unmappedReads, secondaryReads, supplementaryReads
 
 
 ############  FUNCTIONS FOR ANALYZE READS PAIRS
@@ -352,7 +366,7 @@ def countReadsByPosition(information):
 
 ############ DISPLAY THE RESULTS
 
-def displayResults(fullyMapped, partiallyMapped, unmapped, pairs, mapq, chromosomes, chromosomePositions, totalReads):
+def displayResults(fullyMapped, partiallyMapped, unmapped, secondary, supplementary, pairs, mapq, chromosomes, chromosomePositions, totalReads):
 
     print("\n========== SAM ANALYSIS RESULTS ==========")
 
@@ -365,13 +379,17 @@ def displayResults(fullyMapped, partiallyMapped, unmapped, pairs, mapq, chromoso
     print("Fully mapped reads:", fullyMapped)
     print("Partially mapped reads:", partiallyMapped)
     print("Unmapped reads:", unmapped)
+    print("Secondary alignments:", secondary)
+    print("Supplementary alignments:", supplementary)
 
     # Percentages
+        # Percentages
+    primaryAlignments = fullyMapped + partiallyMapped + unmapped
     print("\n3. PERCENTAGES")
-    print("Fully mapped:", calculatePercentage(fullyMapped, totalReads), "%")
-    print("Partially mapped:", calculatePercentage(partiallyMapped, totalReads), "%")
-    print("Unmapped:", calculatePercentage(unmapped, totalReads), "%")
-
+    print("Fully mapped:", calculatePercentage(fullyMapped, primaryAlignments), "%")
+    print("Partially mapped:", calculatePercentage(partiallyMapped, primaryAlignments), "%")
+    print("Unmapped:", calculatePercentage(unmapped, primaryAlignments), "%")
+   
     # Pair analysis
     print("\n4. PAIR ANALYSIS")
     print("Fully mapped - fully mapped:", pairs[0])
@@ -510,12 +528,18 @@ def analyzeSAM(fileName):
     print("FLAG distribution:", flags)
     displayFLAGPairs(flags)
 
-    fullyMapped, partiallyMapped, unmapped = classifyReads(information)
-    if totalReads == fullyMapped + partiallyMapped + unmapped:
-        print("\nRead count check: OK")
+    fullyMapped, partiallyMapped, unmapped, secondary, supplementary = classifyReads(information)
+    primaryAlignments = 0
+    for columns in information:
+        flagValue = int(columns[1])
+        if not (flagValue & 256 or flagValue & 2048):
+            primaryAlignments += 1
+    if primaryAlignments == fullyMapped + partiallyMapped + unmapped:
+        print("\nPrimary alignment count check: OK")
     else:
-        print("\nThe read categories do not match the total number of alignments.")
-    
+        print("\nThe primary alignment categories do not match the total.")
+
+
     pairs = analyzePairs(information)
     classifiedPairs = pairs[0] + pairs[1] + pairs[2]
     unclassifiedPairs = pairs[3] - classifiedPairs
@@ -527,7 +551,7 @@ def analyzeSAM(fileName):
 
     mapq = analyzeMAPQ(information)
 
-    displayResults(fullyMapped, partiallyMapped, unmapped, pairs, mapq, chromosomes, chromosomePositions, totalReads)
+    displayResults(fullyMapped, partiallyMapped, unmapped, secondary, supplementary, pairs, mapq, chromosomes, chromosomePositions, totalReads)
 
     createCigarTable(information)
     globalPercentCigar()
