@@ -6,76 +6,74 @@
 import os
 import sys
 import re
-import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-############### FUNCTIONS TO :
-
-## fonction1 : Vérifier que le fichier existe et l'ouvrir
+###############FUNCTIONS
 
 def openFile(fileName):
 
     if os.path.exists(fileName):
-        print("Le fichier existe.")
-
         file = open(fileName, "r")
-        print("Le fichier est ouvert.")
-
         return file
-
     else:
-        print("Erreur : le fichier est introuvable.")
+        print("Error: file not found.")
         return None
 
-
-def lectureDuFichier(file):
-
-    # Initialiser une liste pour stocker les alignements
-    alignements = []
-
+def readFile(file):
+    alignments = []
     for line in file:
         if line.startswith("@"):
             continue
         if line.strip() == "":
             continue
-        alignements.append(line)
+        alignments.append(line)
+    return alignments
 
-    return alignements
-
-
-## 3/ Store,
-
-def extraireColonnes(alignements):
-
-    informations = []
-    for line in alignements:
-        colonnes = line.strip().split("\t")
-        informations.append(colonnes)
-
-    return informations
+def extractColumns(alignments):
+    information = []
+    for line in alignments:
+        columns = line.strip().split("\t")
+        information.append(columns)
+    return information
 
 
-## 4/ Analyse
+####### FLAGS REPARTITION
 
-####Fonction 4 repartition des FLAGS
-
-def analyserFLAG(informations):
+def analyzeFLAG(information):
     flags = {}
-    for colonnes in informations:
-        flag = int(colonnes[1])
+    for columns in information:
+        flag = int(columns[1])
         if flag in flags:
             flags[flag] += 1
         else:
             flags[flag] = 1
-
     return flags
 
+def displayFLAGPairs(flags):
 
-#### Convert the flag into binary ####
+    flagPairs = [
+        (99, 147),
+        (83, 163),
+        (97, 145),
+        (77, 141),
+        (69, 137),
+        (73, 133),
+        (121, 181),
+        (117, 185)
+    ]
+
+    print("\nFLAG distribution by read pairs:")
+
+    for flag1, flag2 in flagPairs:
+        if flag1 in flags or flag2 in flags:
+            print(
+                str(flag1) + " - " + str(flag2) + " :",
+                flags.get(flag1, 0), "/", flags.get(flag2, 0)
+            )
+
+######## FUNCTIONS FOR FLAGS ANALYZE
 
 def flagBinary(flag):
-
     flagB = bin(int(flag))
     flagB = flagB[2:]
     flagB = list(flagB)
@@ -83,188 +81,131 @@ def flagBinary(flag):
         add = 12 - len(flagB)
         for t in range(add):
             flagB.insert(0,'0')
-
     return flagB
 
+def readCategory(flag, cigar):
 
-def categorieRead(flag, cigar):
-
-    # Read non mappé
     if int(flag[-3]) == 1:
-        return "non_mappe"
-
-    # Paire correctement alignée et CIGAR différent de 100M
-    elif int(flag[-2]) == 1 and cigar != "100M":
-        return "partiellement_mappe"
-
+        return "unmapped"
+    elif "S" in cigar or "H" in cigar:
+        return "partially_mapped"
     else:
-        return "entierement_mappe"
+        return "fully_mapped"
 
+def classifyReads(information):
+    fullyMappedReads = 0
+    partiallyMappedReads = 0
+    unmappedReads = 0
 
-#### Classification des reads (not paired) ####
+    fullyMappedFile = open("fully_mapped_reads.fasta", "w")
+    partiallyMappedFile = open("partially_mapped_reads.fasta", "w")
+    unmappedFile = open("unmapped_reads.fasta", "w")
 
-def classerReads(informations):
+    for columns in information:
 
-    # Initialiser les compteurs
-    readsEntierementMappes = 0
-    readsPartiellementMappes = 0
-    readsNonMappes = 0
+        flag = flagBinary(columns[1])
+        cigar = columns[5]
+        readName = columns[0]
+        sequence = columns[9]
 
-    # Ouvrir les trois fichiers de sortie
-    fichierEntiers = open("reads_entierement_mappes.fasta", "w")
-    fichierPartiels = open("reads_partiellement_mappes.fasta", "w")
-    fichierNonMappes = open("reads_non_mappes.fasta", "w")
+        category = readCategory(flag, cigar)
 
-    # Parcourir chaque alignement
-    for colonnes in informations:
+        if category == "unmapped":
+            unmappedReads += 1
+            unmappedFile.write(">" + readName + "\n")
+            unmappedFile.write(sequence + "\n")
 
-        # Récupérer le FLAG et le convertir en binaire
-        flag = flagBinary(colonnes[1])
-        cigar = colonnes[5]
-        nomRead = colonnes[0]
-        sequence = colonnes[9]
+        elif category == "partially_mapped":
+            partiallyMappedReads += 1
+            partiallyMappedFile.write(">" + readName + "\n")
+            partiallyMappedFile.write(sequence + "\n")
 
-        categorie = categorieRead(flag, cigar)
-
-        if categorie == "non_mappe":
-            readsNonMappes += 1
-            fichierNonMappes.write(">" + nomRead + "\n")
-            fichierNonMappes.write(sequence + "\n")
-
-        elif categorie == "partiellement_mappe":
-            readsPartiellementMappes += 1
-            fichierPartiels.write(">" + nomRead + "\n")
-            fichierPartiels.write(sequence + "\n")
         else:
-            readsEntierementMappes += 1
-            fichierEntiers.write(">" + nomRead + "\n")
-            fichierEntiers.write(sequence + "\n")
+            fullyMappedReads += 1
+            fullyMappedFile.write(">" + readName + "\n")
+            fullyMappedFile.write(sequence + "\n")
 
-    fichierResume = open("resume_reads.txt", "w")
-    fichierResume.write("Total des reads non mappés : " + str(readsNonMappes) + "\n")
-    fichierResume.write("Total des reads partiellement mappés : " + str(readsPartiellementMappes) + "\n")
-    fichierResume.close()
+    summaryFile = open("reads_summary.txt", "w")
+    summaryFile.write("Total unmapped reads: " + str(unmappedReads) + "\n")
+    summaryFile.write("Total partially mapped reads: " + str(partiallyMappedReads) + "\n")
+    summaryFile.close()
 
-    fichierEntiers.close()
-    fichierPartiels.close()
-    fichierNonMappes.close()
+    fullyMappedFile.close()
+    partiallyMappedFile.close()
+    unmappedFile.close()
 
-    # Retourner les trois compteurs
-    return readsEntierementMappes, readsPartiellementMappes, readsNonMappes
+    return fullyMappedReads, partiallyMappedReads, unmappedReads
 
 
-####Analyse des paires de Reads
+##########  FUNCTIONS FOR ANALYZE READS PAIRS
 
-def analyserPaires(informations):
+def analyzePairs(information):
 
-    # Initialiser un dictionnaire pour stocker les paires
-    paires = {}
+    pairs = {}
 
-    # Parcourir chaque alignement
-    for colonnes in informations:
+    for columns in information:
+        readName = columns[0]
+        flag = flagBinary(columns[1])
+        cigar = columns[5]
+        flagValue = int(columns[1])
 
-        # Récupérer le nom du read
-        nomRead = colonnes[0]
-
-        # Convertir le FLAG en binaire
-        flag = flagBinary(colonnes[1])
-
-        # Récupérer le CIGAR
-        cigar = colonnes[5]
-
-        flagEntier = int(colonnes[1])
-
-        if flagEntier & 256 or flagEntier & 2048:
+        if flagValue & 256 or flagValue & 2048:
             continue
+        category = readCategory(flag, cigar)
 
-        # Déterminer la catégorie du read
-        categorie = categorieRead(flag, cigar)
-
-        # Identifier le premier read de la paire
         if int(flag[-7]) == 1:
-
-            if nomRead not in paires:
-                paires[nomRead] = [None, None]
-
-            paires[nomRead][0] = categorie
-
-        # Identifier le deuxième read de la paire
+            if readName not in pairs:
+                pairs[readName] = [None, None]
+            pairs[readName][0] = category
         elif int(flag[-8]) == 1:
+            if readName not in pairs:
+                pairs[readName] = [None, None]
 
-            if nomRead not in paires:
-                paires[nomRead] = [None, None]
+            pairs[readName][1] = category
 
-            paires[nomRead][1] = categorie
+    fully_Fully = 0
+    fully_Partially = 0
+    fully_Unmapped = 0
+    completePairs = 0
 
-    # Initialiser les compteurs
-    entierEntier = 0
-    entierPartiel = 0
-    entierNonMappe = 0
-    nbPairesCompletes = 0
+    for readName in pairs:
+        firstRead = pairs[readName][0]
+        secondRead = pairs[readName][1]
 
-    # Parcourir les paires enregistrées
-    for nomRead in paires:
-
-        premierRead = paires[nomRead][0]
-        deuxiemeRead = paires[nomRead][1]
-
-        # Vérifier que les deux reads sont présents
-        if premierRead is not None and deuxiemeRead is not None:
-
-            nbPairesCompletes += 1
-
-            if premierRead == "entierement_mappe" and deuxiemeRead == "entierement_mappe":
-                entierEntier += 1
-
-            elif premierRead == "entierement_mappe" and deuxiemeRead == "partiellement_mappe":
-                entierPartiel += 1
-
-            elif premierRead == "entierement_mappe" and deuxiemeRead == "non_mappe":
-                entierNonMappe += 1
-
-            elif deuxiemeRead == "entierement_mappe" and premierRead == "partiellement_mappe":
-                entierPartiel += 1
-
-            elif deuxiemeRead == "entierement_mappe" and premierRead == "non_mappe":
-                entierNonMappe += 1
-
-    return entierEntier, entierPartiel, entierNonMappe, nbPairesCompletes
+        if firstRead is not None and secondRead is not None:
+            completePairs += 1
+            if firstRead == "fully_mapped" and secondRead == "fully_mapped":
+                fully_Fully += 1
+            elif firstRead == "fully_mapped" and secondRead == "partially_mapped":
+                fully_Partially += 1
+            elif firstRead == "fully_mapped" and secondRead == "unmapped":
+                fully_Unmapped += 1
+            elif secondRead == "fully_mapped" and firstRead == "partially_mapped":
+                fully_Partially += 1
+            elif secondRead == "fully_mapped" and firstRead == "unmapped":
+                fully_Unmapped += 1
+    return fully_Fully, fully_Partially, fully_Unmapped, completePairs
 
 
-####Analyse de la confiance du mapping
+######## FUNCTION FOR MAPPING QUALITY (MAPQ)
 
-def analyserMAPQ(informations):
+def analyzeMAPQ(information):
 
-    # Initialiser les compteurs
-    mapqFaible = 0
-    mapqEleve = 0
-    mapqIntermediaire = 0
-    mapqIndisponible = 0
+    mapqCategories = [0, 0, 0, 0, 0, 0, 0]
+    unavailableMAPQ = 0
 
-    # Parcourir chaque alignement
-    for colonnes in informations:
-
-        # Récupérer la valeur MAPQ
-        mapq = int(colonnes[4])
-
-        # Classer les valeurs MAPQ
-        if mapq >= 0 and mapq <= 30:
-            mapqFaible += 1
-
-        elif mapq >= 31 and mapq <= 60:
-            mapqEleve += 1
-
-        elif mapq >= 61 and mapq <= 254:
-            mapqIntermediaire += 1
-
+    for columns in information:
+        mapq = int(columns[4])
+        if mapq >= 0 and mapq < 60:
+            index = mapq // 10
+            mapqCategories[index] += 1
+        elif mapq >= 60 and mapq <= 254:
+            mapqCategories[6] += 1
         elif mapq == 255:
-            mapqIndisponible += 1
+            unavailableMAPQ += 1
+    return mapqCategories, unavailableMAPQ
 
-    # Retourner les trois compteurs
-    return mapqFaible, mapqEleve, mapqIntermediaire, mapqIndisponible
-
-
-##################### Analyse CIGAR
+########### FUNCTIONS FOR CIGAR ANALISIS
 
 def readCigar(cigar):
 
@@ -273,19 +214,13 @@ def readCigar(cigar):
     elements = re.findall(r'([0-9]+)([MIDNSHP=X])', cigar)
 
     for element in elements:
-
-        valeur = int(element[0])
+        value = int(element[0])
         operation = element[1]
-
         if operation in dico:
-            dico[operation] += valeur
+            dico[operation] += value
         else:
-            dico[operation] = valeur
-
+            dico[operation] = value
     return dico
-
-
-##########
 
 def percentMutation(dico):
 
@@ -293,387 +228,320 @@ def percentMutation(dico):
 
     for operation in dico:
         totalValue += dico[operation]
-
     mutList = ['M', 'I', 'D', 'S', 'H', 'N', 'P', 'X', '=']
-
     res = ""
-
     if totalValue == 0:
         for mut in mutList:
             res += "0.00;"
         return res
 
     for mut in mutList:
-
         if mut in dico:
-            pourcentage = (dico[mut] * 100) / totalValue
-            res += str(round(pourcentage, 2)) + ";"
-
+            percentage = (dico[mut] * 100) / totalValue
+            res += str(round(percentage, 2)) + ";"
         else:
             res += "0.00;"
-
     return res
 
+def createCigarTable(information):
 
-###########
+    file = open("outputTable_cigar.txt", "w")
 
-def creerTableCigar(informations):
-
-    fichier = open("outpuTable_cigar.txt", "w")
-
-    for colonnes in informations:
-
-        nomRead = colonnes[0]
-        cigar = colonnes[5]
-
+    for columns in information:
+        readName = columns[0]
+        cigar = columns[5]
         if cigar != "*":
-
             dico = readCigar(cigar)
-            pourcentages = percentMutation(dico)
-
-            fichier.write(nomRead + ";" + pourcentages + "\n")
-
-    fichier.close()
-
-
-############
+            percentages = percentMutation(dico)
+            file.write(readName + ";" + percentages + "\n")
+    file.close()
 
 def globalPercentCigar():
 
-    fichier = open("outpuTable_cigar.txt", "r")
-    fichierFinal = open("Final_Cigar_table.txt", "w")
-
+    file = open("outputTable_cigar.txt", "r")
+    finalFile = open("Final_Cigar_table.txt", "w")
     operations = ['M', 'I', 'D', 'S', 'H', 'N', 'P', 'X', '=']
-
-    noms = [
-        "Alignement (M)",
+    names = [
+        "Alignment (M)",
         "Insertion (I)",
         "Deletion (D)",
         "Soft clipping (S)",
         "Hard clipping (H)",
-        "Region sautee (N)",
+        "Skipped region (N)",
         "Padding (P)",
-        "Mismatch de sequence (X)",
-        "Match de sequence (=)"
+        "Sequence mismatch (X)",
+        "Sequence match (=)"
     ]
+    totals = [0, 0, 0, 0, 0, 0, 0, 0, 0]
 
-    totaux = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+    readCount = 0
 
-    nbReads = 0
-
-    for line in fichier:
-
-        valeurs = line.split(";")
-
-        nbReads += 1
-
+    for line in file:
+        values = line.split(";")
+        readCount += 1
         for i in range(9):
-            totaux[i] += float(valeurs[i + 1])
+            totals[i] += float(values[i + 1])
+    file.close()
 
-    fichier.close()
-
-    fichierFinal.write("Pourcentages moyens des operations CIGAR :\n")
-
-    if nbReads > 0:
-
+    finalFile.write("Average percentages of CIGAR operations:\n")
+    if readCount > 0:
         for i in range(9):
-
-            moyenne = totaux[i] / nbReads
-
-            fichierFinal.write(
-                noms[i] + " : " + str(round(moyenne, 6)) + "%\n"
+            average = totals[i] / readCount
+            finalFile.write(
+                names[i] + " : " + str(round(average, 6)) + "%\n"
             )
-
     else:
-        fichierFinal.write("Aucun read avec CIGAR exploitable.\n")
+        finalFile.write("No usable CIGAR reads found.\n")
 
-    fichierFinal.close()
+    finalFile.close()
 
+def displayCigarResults():
 
-##########
-
-def afficherResultatsCigar():
-
-    fichier = open("Final_Cigar_table.txt", "r")
-
-    print("\n--- Analyse globale du CIGAR ---")
-
-    for line in fichier:
+    file = open("Final_Cigar_table.txt", "r")
+    print("\n--- Global CIGAR analysis: ---")
+    for line in file:
         print(line, end="")
+    file.close()
 
-    fichier.close()
 
+######## FUNCTION FOR STATISTICS
 
-####Calculs des statistiques
-
-def calculerPourcentage(nombre, total):
+def calculatePercentage(number, total):
 
     if total > 0:
-        pourcentage = (nombre / total) * 100
-
+        percentage = round((number / total) * 100, 2)
     else:
-        pourcentage = 0
+        percentage = 0
+    return percentage
 
-    return pourcentage
 
+######## FUNCTION FOR CHROMOSOMES
 
-####Chromosome de reference
+def countChromosomes(information):
 
-def compterChromosomes(informations):
     chromosomes = {}
 
-    for colonnes in informations:
-        chromosome = colonnes[2]
-        flag = flagBinary(colonnes[1])
-
+    for columns in information:
+        chromosome = columns[2]
+        flag = flagBinary(columns[1])
         if chromosome != "*" and int(flag[-3]) == 0:
             if chromosome in chromosomes:
                 chromosomes[chromosome] += 1
             else:
                 chromosomes[chromosome] = 1
-
     return chromosomes
 
+def countReadsByPosition(information):
 
-####affichage de résultats
+    chromosomePositions = {}
 
-def afficherResultats(entiers, partiels, nonMappes, paires, mapq, chromosomes, totalReads):
+    for columns in information:
+        chromosome = columns[2]
+        position = int(columns[3])
+        flagValue = int(columns[1])
 
-    # Afficher le titre
-    print("\n========== RESULTATS DE L'ANALYSE SAM ==========")
+        if flagValue & 4 or flagValue & 256 or flagValue & 2048:
+            continue
+        if chromosome == "*" or position == 0:
+            continue
+        if chromosome not in chromosomePositions:
+            chromosomePositions[chromosome] = {}
+        window = (position - 1) // 100000
+        if window not in chromosomePositions[chromosome]:
+            chromosomePositions[chromosome][window] = 0
+        chromosomePositions[chromosome][window] += 1
+    return chromosomePositions
 
-    # Afficher les statistiques générales
-    print("\n1. STATISTIQUES GENERALES")
-    print("Nombre total d'alignements :", totalReads)
 
-    # Afficher la classification des reads
-    print("\n2. CLASSIFICATION DES READS")
-    print("Reads entièrement mappés :", entiers)
-    print("Reads partiellement mappés :", partiels)
-    print("Reads non mappés :", nonMappes)
 
-    # Afficher les pourcentages
-    print("\n3. POURCENTAGES")
-    print("Entièrement mappés :", calculerPourcentage(entiers, totalReads), "%")
-    print("Partiellement mappés :", calculerPourcentage(partiels, totalReads), "%")
-    print("Non mappés :", calculerPourcentage(nonMappes, totalReads), "%")
+######## DISPLAY THE RESULTS
 
-    # Afficher l'analyse des paires
-    print("\n4. ANALYSE DES PAIRES")
-    print("Entièrement - entièrement :", paires[0])
-    print("Entièrement - partiellement :", paires[1])
-    print("Entièrement - non mappé :", paires[2])
-    print("Nombre total de paires complètes :", paires[3])
+def displayResults(fullyMapped, partiallyMapped, unmapped, pairs, mapq, chromosomes, totalReads):
 
-    # Afficher la qualité MAPQ
-    print("\n5. QUALITE DU MAPPING")
-    print("MAPQ de 0 à 30 :", mapq[0])
-    print("MAPQ de 31 à 60 :", mapq[1])
-    print("MAPQ de 61 à 254 :", mapq[2])
-    print("MAPQ indisponible :", mapq[3])
+    print("\n========== SAM ANALYSIS RESULTS ==========")
 
-    # Afficher les chromosomes
-    print("\n6. REPARTITION PAR CHROMOSOME")
+    # General statistics
+    print("\n1. GENERAL STATISTICS")
+    print("Total number of alignments:", totalReads)
+
+    # Read classification
+    print("\n2. READ CLASSIFICATION")
+    print("Fully mapped reads:", fullyMapped)
+    print("Partially mapped reads:", partiallyMapped)
+    print("Unmapped reads:", unmapped)
+
+    # Percentages
+    print("\n3. PERCENTAGES")
+    print("Fully mapped:", calculatePercentage(fullyMapped, totalReads), "%")
+    print("Partially mapped:", calculatePercentage(partiallyMapped, totalReads), "%")
+    print("Unmapped:", calculatePercentage(unmapped, totalReads), "%")
+
+    # Pair analysis
+    print("\n4. PAIR ANALYSIS")
+    print("Fully mapped - fully mapped:", pairs[0])
+    print("Fully mapped - partially mapped:", pairs[1])
+    print("Fully mapped - unmapped:", pairs[2])
+    print("Total number of complete pairs:", pairs[3])
+
+    # MAPQ analysis
+    print("\n5. MAPPING QUALITY")
+    categories = ["0-9", "10-19", "20-29", "30-39",
+                  "40-49", "50-59", "60-254"]
+    for i in range(7):
+        print("MAPQ", categories[i] + ":", mapq[0][i])
+    print("MAPQ unavailable (255):", mapq[1])
+
+     # Chromosome distribution
+    print("\n6. CHROMOSOME DISTRIBUTION")
+
     for chromosome in chromosomes:
         print(chromosome, ":", chromosomes[chromosome])
 
-    print("\n===============================================")
+    print("\n==========================================")
 
 
-#Graphiques repartition reads
+#########  GRAPHICS
 
-def graphiqueReads(entiers, partiels, nonMappes):
+def plotReads(fullyMapped, partiallyMapped, unmapped):
 
-    valeurs = [entiers, partiels, nonMappes]
-
-    total = entiers + partiels + nonMappes
-
-    etiquettes = [
-        "Entierement mappes",
-        "Partiellement mappes",
-        "Non mappes"
+    values = [fullyMapped, partiallyMapped, unmapped]
+    total = fullyMapped + partiallyMapped + unmapped
+    labels = [
+        "Fully mapped",
+        "Partially mapped",
+        "Unmapped"
     ]
+    percentages = []
 
-    pourcentages = []
-
-    for valeur in valeurs:
-        pourcentages.append(calculerPourcentage(valeur, total))
-
+    for value in values:
+        percentages.append(calculatePercentage(value, total))
     plt.figure(figsize=(9, 7))
-
-    plt.pie(valeurs, startangle=90)
-
-    legendes = []
-
+    if total == 0:
+        print("No reads available to generate the graph.")
+        plt.close()
+        return
+    plt.pie(values, startangle=90)
+    legends = []
     for i in range(3):
-        legendes.append(
-            etiquettes[i] + " : " + str(valeurs[i]) +
-            " (" + str(round(pourcentages[i], 3)) + "%)"
+        legends.append(
+            labels[i] + " : " + str(values[i]) +
+            " (" + str(round(percentages[i], 3)) + "%)"
         )
-
-    plt.legend(legendes, loc="best")
-    plt.title("Repartition des reads selon leur alignement")
-
-    plt.savefig("graphique_reads.png", bbox_inches="tight")
+    plt.legend(legends, loc="best")
+    plt.title("Read distribution by mapping status")
+    plt.savefig("reads_graph.png", bbox_inches="tight")
     plt.close()
 
+def plotMAPQ(mapq):
 
-####graphique confiance mapping
+    categories = [
+        "0-9", "10-19", "20-29",
+        "30-39", "40-49", "50-59", "60-254",
+        "Unavailable"
+    ]
+    values = mapq[0] + [mapq[1]]
 
-def graphiqueMAPQ(mapq):
-
-    plt.figure()
-    categories = ["MAPQ 0-30", "MAPQ 31-60", "MAPQ 61-254", "MAPQ indisponible"]
-
-    valeurs = [mapq[0], mapq[1], mapq[2], mapq[3]]
-
-    plt.figure(figsize=(8, 6))
-
-    plt.bar(categories, valeurs)
-
-    plt.title("Qualite du mapping")
-    plt.xlabel("Categories MAPQ")
-    plt.ylabel("Nombre de reads")
-
-    plt.savefig("graphique_mapq.png", bbox_inches="tight")
+    plt.figure(figsize=(10, 6))
+    plt.bar(categories, values)
+    plt.title("Mapping quality distribution")
+    plt.xlabel("MAPQ categories")
+    plt.ylabel("Number of reads")
+    plt.savefig("mapq_graph.png", bbox_inches="tight")
     plt.close()
 
+def plotChromosomes(chromosomes):
 
-####graphique repartition chromosomes
-
-def graphiqueChromosomes(chromosomes):
-
-    plt.figure()
     categories = list(chromosomes.keys())
-
-    valeurs = list(chromosomes.values())
+    values = list(chromosomes.values())
 
     plt.figure(figsize=(8, 6))
-
-    plt.bar(categories, valeurs)
-
-    plt.title("Repartition des alignements par chromosome")
+    plt.bar(categories, values)
+    plt.title("Alignment distribution by chromosome")
     plt.xlabel("Chromosomes")
-    plt.ylabel("Nombre d'alignements")
-
-    plt.savefig("graphique_chromosomes.png", bbox_inches="tight")
+    plt.ylabel("Number of alignments")
+    plt.savefig("chromosomes_graph.png", bbox_inches="tight")
     plt.close()
 
+def plotReadDistribution(chromosomePositions):
 
-#####MAIN
+    for chromosome, windows in chromosomePositions.items():
+        positions = []
+        values = []
+        for window in sorted(windows):
+            positions.append((window * 100000 + 50000) / 1000000)
+            values.append(windows[window])
+        plt.figure(figsize=(10, 6))
+        plt.bar(positions, values, width=0.1)
+        plt.title("Read distribution along " + chromosome)
+        plt.xlabel("Position on chromosome (Mb)")
+        plt.ylabel("Number of reads")
+        plt.savefig(
+            "read_distribution" + chromosome + ".png",
+            bbox_inches="tight"
+        )
+        plt.close()
 
-def analyserSAM(nomFichier):
 
-    file = openFile(nomFichier)
+############### FUNCTIONS FOR MAIN ANALYSIS
+
+def analyzeSAM(fileName):
+
+    file = openFile(fileName)
 
     if file is None:
         return
-
-    alignements = lectureDuFichier(file)
+    alignments = readFile(file)
     file.close()
-    print("Le nombre d'alignements est de :", len(alignements))
+    print("Number of alignments:", len(alignments))
 
-    informations = extraireColonnes(alignements)
-    totalReads = len(informations)
+    information = extractColumns(alignments)
+    totalReads = len(information)
 
-    chromosomes = compterChromosomes(informations)
-    print("Nombre d'alignements par chromosome :", chromosomes)
+    chromosomes = countChromosomes(information)
+    print("Number of alignments per chromosome:", chromosomes)
 
-    flags = analyserFLAG(informations)
-    print("Répartition des FLAG :", flags)
+    chromosomePositions = countReadsByPosition(information)
 
-    entiers, partiels, nonMappes = classerReads(informations)
+    flags = analyzeFLAG(information)
+    print("FLAG distribution:", flags)
+    displayFLAGPairs(flags)
 
-    if totalReads == entiers + partiels + nonMappes:
-        print("\nContrôle de cohérence des reads : OK")
+    fullyMapped, partiallyMapped, unmapped = classifyReads(information)
+    if totalReads == fullyMapped + partiallyMapped + unmapped:
+        print("\nRead count check: OK")
     else:
-        print("\nAttention : les catégories de reads ne correspondent pas au nombre total d'alignements.")
-
-    paires = analyserPaires(informations)
-
-    pairesClassees = paires[0] + paires[1] + paires[2]
-    pairesNonClassees = paires[3] - pairesClassees
-
-    if pairesClassees <= paires[3]:
-        print("\nContrôle de cohérence des paires : OK")
-        print("Paires complètes non classées dans les trois catégories :", pairesNonClassees)
+        print("\nThe read categories do not match the total number of alignments.")
+    
+    pairs = analyzePairs(information)
+    classifiedPairs = pairs[0] + pairs[1] + pairs[2]
+    unclassifiedPairs = pairs[3] - classifiedPairs
+    if classifiedPairs <= pairs[3]:
+        print("\nPair count check: OK")
+        print("Complete pairs not included in the three categories:", unclassifiedPairs)
     else:
-        print("\nAttention : incohérence dans le comptage des paires.")
+        print("\nThere is a problem with the pair count.")
 
-    mapq = analyserMAPQ(informations)
+    mapq = analyzeMAPQ(information)
 
-    afficherResultats(entiers, partiels, nonMappes, paires, mapq, chromosomes, totalReads)
+    displayResults(fullyMapped, partiallyMapped, unmapped, pairs, mapq, chromosomes, totalReads)
 
-    creerTableCigar(informations)
+    createCigarTable(information)
     globalPercentCigar()
-    afficherResultatsCigar()
+    displayCigarResults()
 
-    graphiqueReads(entiers, partiels, nonMappes)
-    graphiqueMAPQ(mapq)
-    graphiqueChromosomes(chromosomes)
+    plotReads(fullyMapped, partiallyMapped, unmapped)
+    plotMAPQ(mapq)
+    plotChromosomes(chromosomes)
+    plotReadDistribution(chromosomePositions)
 
-
-def afficherAide():
-
-    print("Utilisation :")
-    print("  SamReader.py -h ou --help             : affiche l'aide")
-    print("  SamReader.py -i ou --input <fichier>  : analyse le fichier .sam et affiche le résultat dans le terminal")
-    print("  SamReader.py -i <fichier> -o <nom>    : idem, mais écrit le résultat dans le fichier <nom>")
-
-
+########### MAIN
 def main(argv):
 
-    entree = None
-    sortie = None
-
-    if len(argv) == 0 or "-h" in argv or "--help" in argv:
-        afficherAide()
+    if len(argv) != 1:
+        print("Usage: python3 script.py file.sam")
         return
 
-    i = 0
-    while i < len(argv):
-
-        if argv[i] in ("-i", "--input"):
-            if i + 1 < len(argv):
-                entree = argv[i + 1]
-                i += 2
-            else:
-                print("Erreur : il manque le nom du fichier après", argv[i])
-                return
-
-        elif argv[i] in ("-o", "--output"):
-            if i + 1 < len(argv):
-                sortie = argv[i + 1]
-                i += 2
-            else:
-                print("Erreur : il manque le nom du fichier après", argv[i])
-                return
-
-        else:
-            print("Erreur : option inconnue :", argv[i])
-            afficherAide()
-            return
-
-    if entree is None:
-        print("Erreur : le fichier d'entrée (-i) est obligatoire.")
-        afficherAide()
-        return
-
-    if sortie is not None:
-        ancienneSortie = sys.stdout
-        fichierSortie = open(sortie, "w")
-
-        try:
-            sys.stdout = fichierSortie
-            analyserSAM(entree)
-
-        finally:
-            sys.stdout = ancienneSortie
-            fichierSortie.close()
-
-    else:
-        analyserSAM(entree)
-
+    analyzeSAM(argv[0])
 
 if __name__ == "__main__":
     main(sys.argv[1:])
