@@ -106,6 +106,8 @@ File	Content
 
 `read_distributionReference.png`	Read distribution along the reference
 
+`flagtable.csv`	Table of flags and their interpretation
+
 Limitations
 
 Classification relies on FLAG and CIGAR information only; it does not provide a complete assessment of alignment quality.
