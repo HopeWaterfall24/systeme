@@ -8,7 +8,7 @@ import sys
 import re
 import matplotlib.pyplot as plt
 
-###############FUNCTIONS
+############ INTENDED FUNCTIONS
 
 def openFile(fileName):
 
@@ -36,8 +36,7 @@ def extractColumns(alignments):
         information.append(columns)
     return information
 
-
-####### FLAGS REPARTITION
+############ FLAGS REPARTITION
 
 def analyzeFLAG(information):
     flags = {}
@@ -61,9 +60,7 @@ def displayFLAGPairs(flags):
         (121, 181),
         (117, 185)
     ]
-
     print("\nFLAG distribution by read pairs:")
-
     for flag1, flag2 in flagPairs:
         if flag1 in flags or flag2 in flags:
             print(
@@ -71,7 +68,7 @@ def displayFLAGPairs(flags):
                 flags.get(flag1, 0), "/", flags.get(flag2, 0)
             )
 
-######## FUNCTIONS FOR FLAGS ANALYZE
+############ FUNCTIONS FOR FLAGS ANALYSIS
 
 def flagBinary(flag):
     flagB = bin(int(flag))
@@ -137,7 +134,7 @@ def classifyReads(information):
     return fullyMappedReads, partiallyMappedReads, unmappedReads
 
 
-##########  FUNCTIONS FOR ANALYZE READS PAIRS
+############  FUNCTIONS FOR ANALYZE READS PAIRS
 
 def analyzePairs(information):
 
@@ -187,7 +184,7 @@ def analyzePairs(information):
     return fully_Fully, fully_Partially, fully_Unmapped, completePairs
 
 
-######## FUNCTION FOR MAPPING QUALITY (MAPQ)
+############ FUNCTION FOR MAPPING QUALITY (MAPQ)
 
 def analyzeMAPQ(information):
 
@@ -205,7 +202,7 @@ def analyzeMAPQ(information):
             unavailableMAPQ += 1
     return mapqCategories, unavailableMAPQ
 
-########### FUNCTIONS FOR CIGAR ANALISIS
+############ FUNCTIONS FOR CIGAR ANALYSIS
 
 def readCigar(cigar):
 
@@ -304,7 +301,7 @@ def displayCigarResults():
     file.close()
 
 
-######## FUNCTION FOR STATISTICS
+############ FUNCTION FOR STATISTICS
 
 def calculatePercentage(number, total):
 
@@ -315,7 +312,7 @@ def calculatePercentage(number, total):
     return percentage
 
 
-######## FUNCTION FOR CHROMOSOMES
+############ FUNCTION FOR CHROMOSOMES
 
 def countChromosomes(information):
 
@@ -353,10 +350,9 @@ def countReadsByPosition(information):
     return chromosomePositions
 
 
+############ DISPLAY THE RESULTS
 
-######## DISPLAY THE RESULTS
-
-def displayResults(fullyMapped, partiallyMapped, unmapped, pairs, mapq, chromosomes, totalReads):
+def displayResults(fullyMapped, partiallyMapped, unmapped, pairs, mapq, chromosomes, chromosomePositions, totalReads):
 
     print("\n========== SAM ANALYSIS RESULTS ==========")
 
@@ -391,14 +387,22 @@ def displayResults(fullyMapped, partiallyMapped, unmapped, pairs, mapq, chromoso
         print("MAPQ", categories[i] + ":", mapq[0][i])
     print("MAPQ unavailable (255):", mapq[1])
 
-     # Chromosome distribution
+    # Chromosome distribution
     print("\n6. CHROMOSOME DISTRIBUTION")
-
     for chromosome in chromosomes:
         print(chromosome, ":", chromosomes[chromosome])
 
-    print("\n==========================================")
+    # Read distribution along chromosomes
+    print("\n7. READ DISTRIBUTION ALONG CHROMOSOMES")
 
+    for chromosome in chromosomePositions:
+        print("\n", chromosome)
+        for window in sorted(chromosomePositions[chromosome]):
+            start = window * 100000 + 1
+            end = (window + 1) * 100000
+            print(start, "-", end, ":", chromosomePositions[chromosome][window], "reads")
+
+    print("\n==========================================")
 
 #########  GRAPHICS
 
@@ -523,7 +527,7 @@ def analyzeSAM(fileName):
 
     mapq = analyzeMAPQ(information)
 
-    displayResults(fullyMapped, partiallyMapped, unmapped, pairs, mapq, chromosomes, totalReads)
+    displayResults(fullyMapped, partiallyMapped, unmapped, pairs, mapq, chromosomes, chromosomePositions, totalReads)
 
     createCigarTable(information)
     globalPercentCigar()
