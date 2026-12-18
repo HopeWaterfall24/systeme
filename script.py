@@ -504,7 +504,7 @@ def plotReadDistribution(chromosomePositions):
         plt.close()
 
 
-############### FUNCTIONS FOR MAIN ANALYSIS
+############## FUNCTIONS FOR MAIN ANALYSIS
 
 def analyzeSAM(fileName):
 
