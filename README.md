@@ -1,6 +1,7 @@
 SAM File Analysis
 A Python program that reads a SAM alignment file and reports how reads are mapped, how reliable the alignments are, and how they are distributed along the reference sequence.
 Developed as part of a programming practical in the M1 Bioinformatics program at the University of Montpellier, France (2026).
+Run script.py for a general analysis of your SAM file and script2.py for a more customizable analysis.
 
 By Michèle Bindzi Assomo AND Sarah MIZAC
 
